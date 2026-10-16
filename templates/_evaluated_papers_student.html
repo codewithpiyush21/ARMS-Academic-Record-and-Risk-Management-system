@@ -1,0 +1,175 @@
+{# ============================================================
+   Student Portal - "Evaluated Papers".
+   Shows ONLY the logged-in student's own finalized, teacher-approved
+   evaluations. The server filters by session["college_id"] and returns an
+   explicit whitelist (no AI score / percentage / confidence / reasoning /
+   suggested marks and no evaluation mode) - see
+   paper_eval_store.student_view().
+   Data: GET /api/evaluator/student/papers
+         GET /api/evaluator/student/papers/<id>/file
+   ============================================================ #}
+
+<section class="mt-8" id="student-evaluated-papers">
+
+  <div class="mb-4">
+    <h2 class="text-lg font-bold tracking-tight">
+      Evaluated Papers
+    </h2>
+
+    <p class="mt-1 text-xs text-base-content/55">
+      Answer papers your teachers have evaluated and confirmed.
+    </p>
+  </div>
+
+  <div id="sep-list" class="grid gap-4 md:grid-cols-2"></div>
+
+  <div id="sep-empty"
+       class="hidden rounded-xl border border-dashed border-base-300 bg-base-100 px-5 py-8 text-center">
+    <p class="text-sm font-semibold" id="sep-empty-title">No evaluated papers yet</p>
+    <p class="mt-1 text-xs text-base-content/50" id="sep-empty-text">
+      When a teacher evaluates and confirms one of your papers, it will appear here.
+    </p>
+  </div>
+
+</section>
+
+<script>
+(function () {
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null && text !== '') node.textContent = text;
+    return node;
+  }
+
+  function num(n) {
+    return String(Math.round((Number(n) || 0) * 100) / 100);
+  }
+
+  function when(iso) {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime())
+      ? String(iso || '')
+      : d.toLocaleDateString([], { dateStyle: 'medium' });
+  }
+
+  function showMessage(title, text) {
+    document.getElementById('sep-empty-title').textContent = title;
+    document.getElementById('sep-empty-text').textContent = text;
+    document.getElementById('sep-empty').classList.remove('hidden');
+  }
+
+  function render(papers) {
+
+    const list = document.getElementById('sep-list');
+    list.textContent = '';
+
+    if (!papers.length) {
+      showMessage(
+        'No evaluated papers yet',
+        'When a teacher evaluates and confirms one of your papers, it will appear here.'
+      );
+      return;
+    }
+
+    document.getElementById('sep-empty').classList.add('hidden');
+
+    papers.forEach(p => {
+
+      const card = el('div', 'rounded-xl border border-base-300 bg-base-100 p-4 shadow-sm');
+
+      const head = el('div', 'flex items-start justify-between gap-3');
+
+      const titles = el('div', 'min-w-0');
+      titles.appendChild(el('h3', 'truncate text-sm font-bold', p.subject));
+      titles.appendChild(el('p', 'mt-0.5 text-xs text-base-content/60', p.exam));
+      head.appendChild(titles);
+
+      head.appendChild(el('span', 'badge badge-soft-success badge-sm shrink-0 font-semibold', p.status));
+      card.appendChild(head);
+
+      const stats = el('div', 'mt-3 grid grid-cols-3 gap-2');
+      [
+        ['Marks', num(p.final_marks) + ' / ' + num(p.maximum_marks)],
+        ['Percentage', p.percentage + '%'],
+        ['Grade', p.grade]
+      ].forEach(([label, value]) => {
+        const box = el('div', 'rounded-lg bg-base-200/60 px-2.5 py-2');
+        box.appendChild(el('p', 'text-[10px] font-bold uppercase tracking-wider text-base-content/45', label));
+        box.appendChild(el('p', 'mt-0.5 text-base font-extrabold', value));
+        stats.appendChild(box);
+      });
+      card.appendChild(stats);
+
+      const fb = el('div', 'mt-3');
+      fb.appendChild(el('p', 'text-[10px] font-bold uppercase tracking-wider text-base-content/45', 'Teacher feedback'));
+      fb.appendChild(el(
+        'p',
+        'mt-1 whitespace-pre-wrap text-xs leading-relaxed ' + (p.teacher_feedback ? 'text-base-content/75' : 'text-base-content/45'),
+        p.teacher_feedback || 'No feedback was added.'
+      ));
+      card.appendChild(fb);
+
+      // Student-facing breakdown uses teacher-final marks only. The API
+      // serializer whitelists question_number / marks_awarded / max_marks.
+      const questionMarks = Array.isArray(p.question_marks) ? p.question_marks : [];
+      const breakdown = el('details', 'mt-3 rounded-lg border border-base-300 bg-base-100 px-3 py-2');
+      const summaryLabel = questionMarks.length
+        ? `View question-wise marks (${questionMarks.length})`
+        : 'Question-wise marks';
+      breakdown.appendChild(el('summary', 'cursor-pointer select-none text-xs font-bold text-base-content/75', summaryLabel));
+
+      const breakdownBody = el('div', 'mt-3 grid gap-2');
+      if (questionMarks.length) {
+        questionMarks
+          .slice()
+          .sort((a, b) => Number(a.question_number) - Number(b.question_number))
+          .forEach(q => {
+            const row = el('div', 'flex items-center justify-between gap-3 rounded-md bg-base-200/60 px-3 py-2');
+            row.appendChild(el('span', 'text-xs font-semibold', `Q${q.question_number}`));
+            row.appendChild(el('span', 'text-sm font-extrabold text-primary', `${num(q.marks_awarded)} / ${num(q.max_marks)} marks`));
+            breakdownBody.appendChild(row);
+          });
+      } else {
+        breakdownBody.appendChild(el('p', 'text-xs text-base-content/50', 'Question-wise marks are not available for this older evaluation record.'));
+      }
+      breakdown.appendChild(breakdownBody);
+      card.appendChild(breakdown);
+
+      const foot = el('div', 'mt-4 flex items-center justify-between gap-2');
+      foot.appendChild(el('span', 'text-[11px] text-base-content/50', 'Evaluated ' + when(p.created_at)));
+
+      if (p.paper_type) {
+        const link = el('a', 'btn btn-outline btn-xs', 'View Evaluated Paper');
+        link.href = '/api/evaluator/student/papers/' + encodeURIComponent(p.record_id) + '/file';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        foot.appendChild(link);
+      }
+
+      card.appendChild(foot);
+      list.appendChild(card);
+    });
+  }
+
+  async function load() {
+    try {
+      const res = await fetch('/api/evaluator/student/papers');
+      if (!res.ok) throw new Error('load failed');
+      render(await res.json());
+    } catch (err) {
+      showMessage('Could not load evaluated papers', 'Please refresh the page to try again.');
+    }
+  }
+
+  load();
+
+  // Fetch fresh server data when the student returns to this tab; deleted
+  // evaluations then disappear without relying on a cached GET response.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) load();
+  });
+
+})();
+</script>

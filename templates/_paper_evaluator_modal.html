@@ -1,0 +1,2671 @@
+{# ============================================================
+   Shared "Scan & Evaluate Paper" modal (Edu-AI feature) - TEACHER ONLY.
+   Include once per dashboard; open with openEvaluatorModal().
+
+   Workflow:  Evaluation Session (subject, exam, Total Maximum Marks,
+   question paper + answer key - set up ONCE and reused)  ->  pick a
+   student  ->  upload that student's answer sheet  ->  "Evaluate with
+   Edu-AI" (draft, teacher reviews) or "Manual Evaluation" (no AI call)
+   ->  teacher confirms the final marks  ->  saved to Evaluated Papers.
+
+   AI marks are only a draft; the teacher-approved marks are the official
+   final marks (never averaged with the AI marks).
+   AI call: POST /api/evaluator/grade. Save: POST /api/evaluator/finalize.
+   ============================================================ #}
+
+<div class="modal-overlay" id="evaluator-modal">
+  <div class="modal-box flex max-h-[92vh] w-full max-w-5xl flex-col rounded-2xl border border-base-300 bg-base-100 shadow-2xl">
+
+    <!-- HEADER -->
+    <div class="flex items-center justify-between border-b border-base-300 px-5 py-3.5">
+      <div>
+        <h3 class="flex items-center gap-2 font-bold tracking-tight">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 class="h-4 w-4">
+              <rect x="4" y="2" width="16" height="20" rx="2"/>
+              <line x1="8" y1="7" x2="16" y2="7"/>
+              <line x1="8" y1="11" x2="16" y2="11"/>
+              <line x1="8" y1="15" x2="12" y2="15"/>
+            </svg>
+          </span>
+
+          <span>Scan &amp; Evaluate Paper</span>
+        </h3>
+
+        <p class="mt-0.5 text-[11px] text-base-content/55">
+          Set up the paper once, then evaluate students one by one. AI marks are only a draft &mdash; the teacher confirms the final marks.
+        </p>
+      </div>
+
+      <button
+        class="btn btn-circle btn-ghost btn-xs"
+        onclick="closeEvaluatorModal()"
+        aria-label="Close">
+        ✕
+      </button>
+    </div>
+
+    <!-- BODY -->
+    <div class="flex-1 overflow-y-auto px-5 py-4">
+
+      <div class="grid gap-5 lg:grid-cols-2">
+
+        <!-- ======================================================
+             LEFT: SESSION + STUDENT + ANSWER SHEET
+             ====================================================== -->
+        <div class="flex flex-col gap-4">
+
+          <!-- ================= 1. EVALUATION SESSION ================= -->
+          <div id="evaluator-session-card" class="rounded-xl border border-base-300 bg-base-100 p-3.5">
+
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-base-content/60">
+                1 &middot; Evaluation Session
+              </p>
+              <span id="evaluator-session-badge" class="badge badge-ghost badge-sm font-semibold">Not started</span>
+            </div>
+
+            <!-- Active session summary -->
+            <div id="evaluator-session-summary" class="hidden">
+              <p id="evaluator-session-title" class="text-sm font-bold"></p>
+
+              <p class="mt-0.5 text-xs text-base-content/60">
+                Total Maximum Marks:
+                <span id="evaluator-session-max" class="font-semibold text-base-content"></span>
+              </p>
+
+              <p id="evaluator-ai-reference-status" class="mt-1 text-[11px] font-semibold text-base-content/50"></p>
+
+              <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                <a id="evaluator-session-qp" href="#" target="_blank" rel="noopener" class="link link-primary"></a>
+                <a id="evaluator-session-ak" href="#" target="_blank" rel="noopener" class="link link-primary"></a>
+              </div>
+
+              <p class="mt-2 text-[11px] leading-relaxed text-base-content/50">
+                The question paper and answer key stay selected while you move between students.
+              </p>
+
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline btn-xs" onclick="_evEditSession()">
+                  Edit / Change Question Paper &amp; Answer Key
+                </button>
+                <button type="button" class="btn btn-ghost btn-xs" onclick="_evStartNewSession()">
+                  Start New Session
+                </button>
+              </div>
+            </div>
+
+            <!-- Session form -->
+            <div id="evaluator-session-form" class="space-y-3">
+
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-base-content/50" for="evaluator-subject">
+                    Subject
+                  </label>
+                  <input type="text" id="evaluator-subject" maxlength="120" placeholder="e.g. Computer Networks"
+                         class="input input-bordered input-sm w-full">
+                </div>
+
+                <div>
+                  <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-base-content/50" for="evaluator-exam">
+                    Examination
+                  </label>
+                  <input type="text" id="evaluator-exam" maxlength="120" placeholder="e.g. Internal Assessment I"
+                         class="input input-bordered input-sm w-full">
+                </div>
+              </div>
+
+              <!-- Max marks (existing field, teacher-entered) -->
+              <div>
+                <label
+                  class="mb-2 block text-xs font-bold uppercase tracking-wider text-base-content/60"
+                  for="evaluator-max-marks">
+                  Total Maximum Marks
+                </label>
+
+                <input
+                  type="number"
+                  id="evaluator-max-marks"
+                  min="1"
+                  step="0.5"
+                  value="100"
+                  class="input input-bordered input-sm w-32">
+              </div>
+
+              <div>
+                <label class="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-base-content/50" for="evaluator-qp-input">
+                  <span>Question Paper</span>
+                  <span class="badge badge-ghost badge-sm text-[10px] font-semibold">JPG / PNG</span>
+                </label>
+                <input type="file" id="evaluator-qp-input" accept=".png,.jpg,.jpeg"
+                       class="file-input file-input-bordered file-input-sm w-full">
+                <p id="evaluator-qp-hint" class="mt-1 hidden text-[11px] text-base-content/50"></p>
+              </div>
+
+              <div>
+                <label class="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-base-content/50" for="evaluator-ak-input">
+                  <span>Answer Key</span>
+                  <span class="badge badge-ghost badge-sm text-[10px] font-semibold">JPG / PNG</span>
+                </label>
+                <input type="file" id="evaluator-ak-input" accept=".png,.jpg,.jpeg"
+                       class="file-input file-input-bordered file-input-sm w-full">
+                <p id="evaluator-ak-hint" class="mt-1 hidden text-[11px] text-base-content/50"></p>
+              </div>
+
+              <!-- Optional extra marking notes (id kept from the old rubric box) -->
+              <div>
+                <label
+                  class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-base-content/50"
+                  for="evaluator-rubric">
+                  Extra marking notes <span class="font-medium normal-case">(optional)</span>
+                </label>
+
+                <textarea
+                  id="evaluator-rubric"
+                  rows="2"
+                  class="textarea textarea-bordered w-full text-sm"
+                  placeholder="Anything the AI should know, e.g. &quot;Award half marks for correct method with a wrong final value.&quot;"></textarea>
+              </div>
+
+              <p
+                id="evaluator-session-error"
+                class="hidden rounded-lg border border-error/15 bg-error/5 px-3 py-2 text-xs font-medium text-error">
+              </p>
+
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  id="evaluator-session-save"
+                  class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700"
+                  onclick="_evSaveSession()">
+                  Start Evaluation Session
+                </button>
+
+                <button
+                  type="button"
+                  id="evaluator-session-cancel"
+                  class="btn btn-ghost btn-sm hidden"
+                  onclick="_evCancelEditSession()">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+
+
+          <!-- ================= 2. STUDENT + ANSWER SHEET ================= -->
+          <div id="evaluator-student-card" class="rounded-xl border border-base-300 bg-base-100 p-3.5 opacity-50">
+
+            <p class="mb-3 text-xs font-bold uppercase tracking-wider text-base-content/60">
+              2 &middot; Student &amp; Answer Sheet
+            </p>
+
+            <!-- Student picker (existing ARMS College IDs) -->
+            <div class="mb-4">
+              <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-base-content/50" for="evaluator-student-input">
+                Student (College ID)
+              </label>
+
+              <input type="text" id="evaluator-student-input" list="evaluator-student-list"
+                     autocomplete="off" placeholder="Type a College ID or name"
+                     class="input input-bordered input-sm w-full">
+
+              <datalist id="evaluator-student-list"></datalist>
+
+              <p id="evaluator-student-selected" class="mt-1 min-h-[1rem] text-[11px] font-medium"></p>
+            </div>
+
+            <div class="mb-2 flex items-center justify-between">
+              <label class="text-xs font-bold uppercase tracking-wider text-base-content/60">
+                Student Answer Sheet
+              </label>
+
+              <span class="badge badge-ghost badge-sm text-[10px] font-semibold">
+                PDF / JPG / PNG / WebP
+              </span>
+            </div>
+
+            <div
+              id="evaluator-dropzone"
+              tabindex="0"
+              class="relative flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-base-300 bg-base-200/50 p-5 text-center transition-colors hover:border-primary/50 hover:bg-primary/5">
+
+              <input
+                type="file"
+                id="evaluator-file-input"
+                accept=".png,.jpg,.jpeg,.webp,.pdf"
+                hidden>
+
+              <div id="evaluator-dropzone-empty">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.6"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     class="mx-auto h-8 w-8 text-primary/70">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+
+                <p class="mt-2 text-sm font-semibold">
+                  Drop the answer sheet here
+                </p>
+
+                <p class="mt-0.5 text-xs text-base-content/55">
+                  or click to browse — up to 15MB
+                </p>
+              </div>
+
+              <div
+                id="evaluator-preview"
+                class="hidden h-full w-full flex-col rounded-xl border border-base-300 bg-base-100 text-left">
+
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-3 py-2">
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-base-content/45">
+                      Answer Sheet Preview
+                    </p>
+                    <p id="evaluator-preview-filename" class="mt-0.5 truncate text-xs font-semibold" title=""></p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="evaluator-preview-zoom-out" class="btn btn-ghost btn-xs" title="Zoom out" aria-label="Zoom out">−</button>
+                    <span id="evaluator-preview-zoom" class="min-w-[3.25rem] text-center text-[11px] font-semibold text-base-content/60">100%</span>
+                    <button type="button" id="evaluator-preview-zoom-in" class="btn btn-ghost btn-xs" title="Zoom in" aria-label="Zoom in">+</button>
+                    <button type="button" id="evaluator-preview-fit" class="btn btn-ghost btn-xs">Fit Width</button>
+                    <button type="button" id="evaluator-preview-open" class="btn btn-ghost btn-xs">Open</button>
+                    <button type="button" id="evaluator-preview-fullscreen" class="btn btn-ghost btn-xs">Full Screen</button>
+                    <button type="button" id="evaluator-clear-file" class="btn btn-xs border-none bg-base-content/80 text-base-100 hover:bg-base-content">Remove</button>
+                  </div>
+                </div>
+
+                <div
+                  id="evaluator-preview-stage"
+                  class="min-h-[380px] max-h-[540px] overflow-auto bg-base-200/30 p-3">
+
+                  <div id="evaluator-preview-stage-inner" class="flex min-h-[350px] w-full items-start justify-center">
+                    <img
+                      id="evaluator-preview-img"
+                      class="hidden origin-top rounded-lg object-contain shadow-sm transition-transform duration-150"
+                      alt="Student answer sheet preview">
+
+                    <iframe
+                      id="evaluator-preview-pdf"
+                      class="hidden h-[500px] w-full rounded-lg border border-base-300 bg-white shadow-sm"
+                      title="Student answer sheet PDF preview">
+                    </iframe>
+                  </div>
+                </div>
+
+                <p id="evaluator-preview-hint" class="border-t border-base-300 px-3 py-2 text-[10px] text-base-content/45">
+                  Review the student's actual answer sheet here while checking the AI draft or entering final marks.
+                </p>
+              </div>
+            </div>
+
+            <!-- Two evaluation modes -->
+            <div class="mt-4 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                id="evaluator-submit"
+                class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30"
+                onclick="submitPaperForGrading()">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     class="h-4 w-4">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/>
+                </svg>
+
+                Evaluate with Edu-AI
+              </button>
+
+              <button
+                type="button"
+                id="evaluator-manual"
+                class="btn btn-outline btn-sm"
+                onclick="startManualEvaluation()">
+                Manual Evaluation
+              </button>
+            </div>
+
+            <p class="mt-2 text-[11px] leading-relaxed text-base-content/50">
+              Edu-AI compares the answer sheet with the question paper and answer key and
+              suggests marks for you to review. Manual Evaluation never calls any AI service.
+            </p>
+
+            <p
+              id="evaluator-form-error"
+              class="mt-3 hidden rounded-lg border border-error/15 bg-error/5 px-3 py-2 text-xs font-medium text-error">
+            </p>
+          </div>
+
+        </div>
+
+
+        <!-- ======================================================
+             RIGHT: AI RESULT / MANUAL ENTRY / TEACHER REVIEW
+             ====================================================== -->
+        <div class="min-h-[420px] rounded-xl border border-base-300 bg-base-200/40 p-4">
+
+          <!-- IDLE -->
+          <div
+            id="evaluator-idle"
+            class="flex h-full flex-col items-center justify-center gap-2 text-center text-base-content/55">
+
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.6"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-5 w-5">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/>
+              </svg>
+            </div>
+
+            <p class="text-sm font-semibold">
+              The evaluation will appear here
+            </p>
+
+            <p class="max-w-xs text-xs leading-relaxed text-base-content/45">
+              Start an evaluation session, choose a student, add their answer sheet,
+              then evaluate with Edu-AI or enter the marks manually.
+            </p>
+          </div>
+
+
+          <!-- LOADING -->
+          <div
+            id="evaluator-loading"
+            class="hidden h-full flex-col items-center justify-center gap-3 text-center">
+
+            <span class="loading loading-spinner loading-md text-primary"></span>
+
+            <div>
+              <p class="text-sm font-semibold">
+                Edu-AI is evaluating the paper
+              </p>
+
+              <p class="mt-1 text-xs text-base-content/50">
+                Reading handwriting, comparing with the answer key and calculating marks&hellip;
+              </p>
+            </div>
+          </div>
+
+
+          <!-- RESULTS -->
+          <div id="evaluator-results" class="hidden"></div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+
+let _evaluatorFile = null;      // the student's answer sheet (File)
+let _evaluatorData = null;      // AI draft (AI mode) / manual stub (manual mode)
+let _evaluatorFinalized = false;
+
+let _evSession = null;          // active evaluation session (public fields)
+let _evEditing = false;         // session form open for editing
+let _evStudents = [];           // [{college_id, name}] from ARMS
+let _evGradeScale = [];         // [{min, grade}] - the existing ARMS scale
+let _evStudent = null;          // student currently resolved in the picker
+let _evDraft = null;            // {student, file, ai} captured when evaluation starts
+let _evMode = null;             // 'ai' | 'manual'
+let _evManualLayout = null;     // question maximums reused for the next student
+let _evSaved = false;
+let _evSaving = false;
+let _evInitDone = false;
+let _evObjectUrl = null;
+let _evPreviewZoom = 1;
+let _evPreviewIsPdf = false;
+
+const _EV_SESSION_KEY = 'arms_eval_session_id';
+const _EV_REFERENCE_EXT = /\.(png|jpe?g)$/i;
+const _EV_SHEET_EXT = /\.(png|jpe?g|webp|pdf)$/i;
+const _EV_MAX_BYTES = 15 * 1024 * 1024;
+
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+
+function openEvaluatorModal() {
+  document.getElementById('evaluator-modal').classList.add('open');
+  _evInit();
+}
+
+function closeEvaluatorModal() {
+  document.getElementById('evaluator-modal').classList.remove('open');
+}
+
+
+/* ============================================================
+   SAFE DOM HELPERS
+   ============================================================ */
+
+function _evEl(tag, cls, text) {
+  const node = document.createElement(tag);
+
+  if (cls) {
+    node.className = cls;
+  }
+
+  if (text !== undefined && text !== null && text !== '') {
+    node.textContent = text;
+  }
+
+  return node;
+}
+
+function _evById(id) {
+  return document.getElementById(id);
+}
+
+function _evSetError(id, message) {
+  const el = _evById(id);
+  if (!el) return;
+  if (message) {
+    el.textContent = message;
+    el.classList.remove('hidden');
+  } else {
+    el.textContent = '';
+    el.classList.add('hidden');
+  }
+}
+
+function _evFmt(n) {
+  return String(Math.round((Number(n) || 0) * 100) / 100);
+}
+
+
+/* ============================================================
+   INITIALISATION (student list, grade scale, restore session)
+   ============================================================ */
+
+async function _evInit() {
+
+  if (_evInitDone) return;
+  _evInitDone = true;
+
+  try {
+    const [studentsRes, scaleRes] = await Promise.all([
+      fetch('/api/evaluator/students'),
+      fetch('/api/evaluator/grade-scale')
+    ]);
+
+    if (!studentsRes.ok) throw new Error('students');
+
+    _evStudents = await studentsRes.json();
+    _evFillStudentList();
+
+    if (scaleRes.ok) {
+      _evGradeScale = await scaleRes.json();
+    }
+
+  } catch (err) {
+    _evInitDone = false;
+    _evShowFormError(
+      'Could not load the student list. Close and reopen Scan & Evaluate to retry.'
+    );
+  }
+
+  /* Restore the active session after a page reload */
+  let savedId = null;
+  try { savedId = sessionStorage.getItem(_EV_SESSION_KEY); } catch (e) { /* storage unavailable */ }
+
+  if (savedId && !_evSession) {
+    try {
+      const res = await fetch('/api/evaluator/session/' + encodeURIComponent(savedId));
+      if (res.ok) {
+        _evSession = (await res.json()).session;
+        _evPrefillSessionForm();
+      } else {
+        try { sessionStorage.removeItem(_EV_SESSION_KEY); } catch (e) { /* ignore */ }
+      }
+    } catch (e) { /* offline: user can start a new session */ }
+  }
+
+  _evRenderSession();
+}
+
+
+/* ============================================================
+   PANEL STATE
+   ============================================================ */
+
+function _evResetPanel() {
+
+  _evaluatorData = null;
+  _evaluatorFinalized = false;
+  _evDraft = null;
+  _evMode = null;
+  _evSaved = false;
+  _evSaving = false;
+
+  _evClearPreviewObjectUrl();
+
+  document.getElementById('evaluator-idle').classList.remove('hidden');
+  document.getElementById('evaluator-idle').classList.add('flex');
+
+  document.getElementById('evaluator-loading').classList.add('hidden');
+  document.getElementById('evaluator-loading').classList.remove('flex');
+
+  const results = document.getElementById('evaluator-results');
+  results.classList.add('hidden');
+  results.textContent = '';
+
+  document.getElementById('evaluator-form-error').classList.add('hidden');
+
+  _evSyncStudentCard();
+}
+
+
+function _evShowFormError(message) {
+
+  const el = document.getElementById('evaluator-form-error');
+
+  el.textContent = message;
+
+  el.classList.remove('hidden');
+}
+
+
+/* The student card is usable only while a session is active, the session
+   form is closed, and no unsaved evaluation is open. */
+function _evSyncStudentCard() {
+
+  const draftOpen = !!_evaluatorData && !_evSaved;
+  const enabled = !!_evSession && !_evEditing && !draftOpen && !_evSaving;
+
+  const card = _evById('evaluator-student-card');
+  if (!card) return;
+
+  card.classList.toggle('opacity-50', !enabled);
+
+  /* Lock changing the student/paper while a draft is open, but keep the
+     document-preview toolbar usable so the teacher can read the paper during
+     AI review and while entering final marks. */
+  ['evaluator-student-input', 'evaluator-file-input',
+   'evaluator-submit', 'evaluator-manual', 'evaluator-clear-file']
+    .forEach(id => {
+      const ctrl = _evById(id);
+      if (ctrl) ctrl.disabled = !enabled;
+    });
+
+  card.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+}
+
+
+/* ============================================================
+   EVALUATION SESSION
+   ============================================================ */
+
+function _evRenderSession() {
+
+  const hasSession = !!_evSession;
+  const showSummary = hasSession && !_evEditing;
+
+  _evById('evaluator-session-summary').classList.toggle('hidden', !showSummary);
+  _evById('evaluator-session-form').classList.toggle('hidden', showSummary);
+
+  const badge = _evById('evaluator-session-badge');
+  badge.textContent = hasSession ? 'Active' : 'Not started';
+  badge.className = 'badge badge-sm font-semibold ' +
+    (hasSession ? 'badge-soft-success' : 'badge-ghost');
+
+  _evById('evaluator-session-save').textContent =
+    hasSession ? 'Save Session Changes' : 'Start Evaluation Session';
+
+  _evById('evaluator-session-cancel').classList.toggle('hidden', !(hasSession && _evEditing));
+
+  ['qp', 'ak'].forEach(key => {
+    const hint = _evById('evaluator-' + key + '-hint');
+    const file = hasSession ? _evSession[key === 'qp' ? 'question_paper' : 'answer_key'] : null;
+    if (hasSession && _evEditing && file) {
+      hint.textContent = 'Current: ' + file.filename + ' — choose a new file only to replace it.';
+      hint.classList.remove('hidden');
+    } else {
+      hint.textContent = '';
+      hint.classList.add('hidden');
+    }
+  });
+
+  if (hasSession) {
+    const base = '/api/evaluator/session/' + encodeURIComponent(_evSession.session_id) + '/file/';
+
+    _evById('evaluator-session-title').textContent =
+      _evSession.subject + ' — ' + _evSession.exam;
+
+    _evById('evaluator-session-max').textContent = _evFmt(_evSession.max_marks);
+
+    const aiStatus = _evById('evaluator-ai-reference-status');
+    if (aiStatus) {
+      const status = _evSession.ai_reference_status || 'retry_on_first_ai';
+      aiStatus.textContent = status === 'ready'
+        ? '✓ Edu-AI reference documents prepared for this session'
+        : status === 'not_configured'
+          ? 'Edu-AI is not configured; Manual Evaluation is still available'
+          : 'Edu-AI references will be prepared on the first AI evaluation';
+      aiStatus.className = 'mt-1 text-[11px] font-semibold ' +
+        (status === 'ready' ? 'text-success' : 'text-base-content/50');
+    }
+
+    const qp = _evById('evaluator-session-qp');
+    qp.textContent = 'Question Paper: ' + _evSession.question_paper.filename;
+    qp.href = base + 'question_paper';
+
+    const ak = _evById('evaluator-session-ak');
+    ak.textContent = 'Answer Key: ' + _evSession.answer_key.filename;
+    ak.href = base + 'answer_key';
+  }
+
+  _evSyncStudentCard();
+}
+
+
+function _evPrefillSessionForm() {
+  if (!_evSession) return;
+  _evById('evaluator-subject').value = _evSession.subject;
+  _evById('evaluator-exam').value = _evSession.exam;
+  _evById('evaluator-max-marks').value = _evSession.max_marks;
+  _evById('evaluator-rubric').value = _evSession.notes || '';
+}
+
+
+function _evUnsavedDraft() {
+  return !!_evaluatorData && !_evSaved;
+}
+
+
+function _evEditSession() {
+
+  if (_evUnsavedDraft()) {
+    _evShowFormError('Finish or discard the current evaluation before changing the session.');
+    return;
+  }
+
+  _evPrefillSessionForm();
+  _evSetError('evaluator-session-error', '');
+  _evEditing = true;
+  _evRenderSession();
+}
+
+
+function _evCancelEditSession() {
+  _evEditing = false;
+  _evSetError('evaluator-session-error', '');
+  _evById('evaluator-qp-input').value = '';
+  _evById('evaluator-ak-input').value = '';
+  _evRenderSession();
+}
+
+
+function _evStartNewSession() {
+
+  if (_evUnsavedDraft()) {
+    _evShowFormError('Finish or discard the current evaluation before starting a new session.');
+    return;
+  }
+
+  _evSession = null;
+  _evEditing = false;
+  _evManualLayout = null;
+
+  try { sessionStorage.removeItem(_EV_SESSION_KEY); } catch (e) { /* ignore */ }
+
+  _evById('evaluator-subject').value = '';
+  _evById('evaluator-exam').value = '';
+  _evById('evaluator-rubric').value = '';
+  _evById('evaluator-qp-input').value = '';
+  _evById('evaluator-ak-input').value = '';
+  _evSetError('evaluator-session-error', '');
+
+  _evNextStudent();
+  _evRenderSession();
+}
+
+
+async function _evSaveSession() {
+
+  _evSetError('evaluator-session-error', '');
+
+  const subject = _evById('evaluator-subject').value.trim();
+  const exam = _evById('evaluator-exam').value.trim();
+  const maxMarks = parseFloat(_evById('evaluator-max-marks').value);
+  const qp = _evById('evaluator-qp-input').files[0] || null;
+  const ak = _evById('evaluator-ak-input').files[0] || null;
+  const editing = !!_evSession;
+
+  if (!subject) return _evSetError('evaluator-session-error', 'Please enter the subject.');
+  if (!exam) return _evSetError('evaluator-session-error', 'Please enter the examination.');
+
+  if (!maxMarks || maxMarks <= 0) {
+    return _evSetError('evaluator-session-error', 'Please enter a valid total maximum marks value.');
+  }
+
+  if (!editing && !qp) return _evSetError('evaluator-session-error', 'Please attach the Question Paper (JPG or PNG).');
+  if (!editing && !ak) return _evSetError('evaluator-session-error', 'Please attach the Answer Key (JPG or PNG).');
+
+  for (const [file, label] of [[qp, 'Question Paper'], [ak, 'Answer Key']]) {
+    if (!file) continue;
+    if (!_EV_REFERENCE_EXT.test(file.name)) {
+      return _evSetError('evaluator-session-error', 'The ' + label + ' must be a JPG or PNG image.');
+    }
+    if (file.size > _EV_MAX_BYTES) {
+      return _evSetError('evaluator-session-error', 'The ' + label + ' is too large (limit 15MB).');
+    }
+  }
+
+  const formData = new FormData();
+  formData.append('subject', subject);
+  formData.append('exam', exam);
+  formData.append('max_marks', maxMarks);
+  formData.append('notes', _evById('evaluator-rubric').value.trim());
+  if (editing) formData.append('session_id', _evSession.session_id);
+  if (qp) formData.append('question_paper', qp);
+  if (ak) formData.append('answer_key', ak);
+
+  const saveBtn = _evById('evaluator-session-save');
+  saveBtn.disabled = true;
+
+  try {
+    const response = await fetch('/api/evaluator/session', { method: 'POST', body: formData });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Could not save the evaluation session.');
+    }
+
+    if (qp || ak) _evManualLayout = null;   // new paper => new question layout
+
+    _evSession = data.session;
+    _evEditing = false;
+
+    try { sessionStorage.setItem(_EV_SESSION_KEY, _evSession.session_id); } catch (e) { /* ignore */ }
+
+    _evById('evaluator-qp-input').value = '';
+    _evById('evaluator-ak-input').value = '';
+
+    _evResetPanel();
+    _evRenderSession();
+
+  } catch (err) {
+    _evSetError('evaluator-session-error', err.message || 'Could not save the evaluation session.');
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
+
+/* ============================================================
+   STUDENT PICKER
+   ============================================================ */
+
+function _evFillStudentList() {
+
+  const list = _evById('evaluator-student-list');
+  list.textContent = '';
+
+  _evStudents.forEach(s => {
+    const option = document.createElement('option');
+    option.value = s.college_id + ' — ' + s.name;
+    list.appendChild(option);
+  });
+}
+
+
+function _evResolveStudent() {
+
+  const raw = _evById('evaluator-student-input').value.trim().toLowerCase();
+  let match = null;
+
+  if (raw) {
+    match =
+      _evStudents.find(s => (s.college_id + ' — ' + s.name).toLowerCase() === raw) ||
+      _evStudents.find(s => s.college_id.toLowerCase() === raw);
+
+    if (!match) {
+      const byName = _evStudents.filter(s => s.name.toLowerCase() === raw);
+      if (byName.length === 1) match = byName[0];
+    }
+  }
+
+  _evStudent = match;
+
+  const label = _evById('evaluator-student-selected');
+
+  if (match) {
+    label.textContent = '✓ ' + match.name + ' · ' + match.college_id;
+    label.className = 'mt-1 min-h-[1rem] text-[11px] font-medium text-success';
+  } else if (raw) {
+    label.textContent = 'No student with that College ID or name was found in ARMS.';
+    label.className = 'mt-1 min-h-[1rem] text-[11px] font-medium text-error';
+  } else {
+    label.textContent = '';
+  }
+
+  return match;
+}
+
+
+/* ============================================================
+   FILE HANDLING (student answer sheet)
+   ============================================================ */
+
+function _evApplyPreviewZoom() {
+  const img = _evById('evaluator-preview-img');
+  const pdf = _evById('evaluator-preview-pdf');
+  const zoomLabel = _evById('evaluator-preview-zoom');
+  if (zoomLabel) zoomLabel.textContent = Math.round(_evPreviewZoom * 100) + '%';
+
+  [img, pdf].forEach(node => {
+    if (!node) return;
+    node.style.transform = _evPreviewZoom === 1 ? 'scale(1)' : 'scale(' + _evPreviewZoom + ')';
+    node.style.transformOrigin = 'top center';
+  });
+
+  const zoomIn = _evById('evaluator-preview-zoom-in');
+  const zoomOut = _evById('evaluator-preview-zoom-out');
+  const fit = _evById('evaluator-preview-fit');
+  const disabled = _evPreviewIsPdf;
+  if (zoomIn) zoomIn.disabled = disabled;
+  if (zoomOut) zoomOut.disabled = disabled;
+  if (fit) fit.disabled = disabled;
+}
+
+function _evSetPreviewZoom(nextZoom) {
+  if (_evPreviewIsPdf) return;
+  _evPreviewZoom = Math.max(0.75, Math.min(2.5, Number(nextZoom) || 1));
+  _evApplyPreviewZoom();
+}
+
+function _evClearPreviewObjectUrl() {
+  if (_evObjectUrl) {
+    URL.revokeObjectURL(_evObjectUrl);
+    _evObjectUrl = null;
+  }
+}
+
+function _evSetSelectedFile(file) {
+  if (file) {
+    if (!_EV_SHEET_EXT.test(file.name)) {
+      _evShowFormError('Unsupported file type. Please upload a PNG, JPG, WebP, or PDF answer sheet.');
+      return;
+    }
+
+    if (file.size > _EV_MAX_BYTES) {
+      _evShowFormError('File is too large. Please upload a file under 15MB.');
+      return;
+    }
+
+    document.getElementById('evaluator-form-error').classList.add('hidden');
+  }
+
+  _evClearPreviewObjectUrl();
+  _evaluatorFile = file;
+  _evPreviewZoom = 1;
+  _evPreviewIsPdf = !!file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+
+  const emptyEl = _evById('evaluator-dropzone-empty');
+  const previewEl = _evById('evaluator-preview');
+  const imgEl = _evById('evaluator-preview-img');
+  const pdfEl = _evById('evaluator-preview-pdf');
+  const nameEl = _evById('evaluator-preview-filename');
+  const hintEl = _evById('evaluator-preview-hint');
+
+  if (!file) {
+    emptyEl.classList.remove('hidden');
+    previewEl.classList.add('hidden');
+    imgEl.classList.add('hidden');
+    pdfEl.classList.add('hidden');
+    imgEl.removeAttribute('src');
+    pdfEl.removeAttribute('src');
+    if (nameEl) nameEl.textContent = '';
+    if (hintEl) hintEl.textContent = 'Review the student\'s actual answer sheet here while checking the AI draft or entering final marks.';
+    _evApplyPreviewZoom();
+    return;
+  }
+
+  emptyEl.classList.add('hidden');
+  previewEl.classList.remove('hidden');
+
+  _evObjectUrl = URL.createObjectURL(file);
+  if (nameEl) {
+    nameEl.textContent = file.name;
+    nameEl.title = file.name;
+  }
+
+  if (_evPreviewIsPdf) {
+    imgEl.classList.add('hidden');
+    imgEl.removeAttribute('src');
+    pdfEl.classList.remove('hidden');
+    pdfEl.src = _evObjectUrl;
+    if (hintEl) hintEl.textContent = 'PDF preview is active. Use the browser PDF controls or Full Screen for detailed reading.';
+  } else {
+    pdfEl.classList.add('hidden');
+    pdfEl.removeAttribute('src');
+    imgEl.classList.remove('hidden');
+    imgEl.src = _evObjectUrl;
+    if (hintEl) hintEl.textContent = 'Use Zoom, Fit Width, Open, or Full Screen to inspect handwriting while checking marks.';
+  }
+
+  _evApplyPreviewZoom();
+}
+
+
+
+/* ============================================================
+   DROPZONE INITIALIZATION
+   ============================================================ */
+
+function _evInitDropzone() {
+
+  const dropzone =
+    document.getElementById('evaluator-dropzone');
+
+  const input =
+    document.getElementById('evaluator-file-input');
+
+  if (!dropzone || !input) return;
+
+
+  dropzone.addEventListener('click', e => {
+
+    if (dropzone.getAttribute('aria-disabled') === 'true') return;
+
+    /* Preview toolbar clicks must not open the file picker. */
+    if (e.target.closest('#evaluator-preview')) return;
+
+    input.click();
+  });
+
+
+  dropzone.addEventListener('keydown', e => {
+
+    if (dropzone.getAttribute('aria-disabled') === 'true') return;
+
+    if (e.key === 'Enter' || e.key === ' ') {
+
+      e.preventDefault();
+
+      input.click();
+    }
+  });
+
+
+  input.addEventListener('change', () => {
+
+    if (input.files && input.files[0]) {
+
+      _evSetSelectedFile(input.files[0]);
+    }
+  });
+
+
+  ['dragenter', 'dragover'].forEach(evt => {
+
+    dropzone.addEventListener(evt, e => {
+
+      e.preventDefault();
+
+      dropzone.classList.add(
+        'border-primary/60',
+        'bg-primary/5'
+      );
+    });
+  });
+
+
+  ['dragleave', 'drop'].forEach(evt => {
+
+    dropzone.addEventListener(evt, e => {
+
+      e.preventDefault();
+
+      dropzone.classList.remove(
+        'border-primary/60',
+        'bg-primary/5'
+      );
+    });
+  });
+
+
+  dropzone.addEventListener('drop', e => {
+
+    if (dropzone.closest('#evaluator-student-card').getAttribute('aria-disabled') === 'true') return;
+
+    const file =
+      e.dataTransfer.files &&
+      e.dataTransfer.files[0];
+
+    if (file) {
+
+      _evSetSelectedFile(file);
+    }
+  });
+
+
+  document
+    .getElementById('evaluator-clear-file')
+    ?.addEventListener('click', e => {
+
+      e.stopPropagation();
+
+      input.value = '';
+
+      _evSetSelectedFile(null);
+    });
+
+
+  _evById('evaluator-preview-zoom-in')
+    ?.addEventListener('click', e => {
+      e.stopPropagation();
+      _evSetPreviewZoom(_evPreviewZoom + 0.25);
+    });
+
+  _evById('evaluator-preview-zoom-out')
+    ?.addEventListener('click', e => {
+      e.stopPropagation();
+      _evSetPreviewZoom(_evPreviewZoom - 0.25);
+    });
+
+  _evById('evaluator-preview-fit')
+    ?.addEventListener('click', e => {
+      e.stopPropagation();
+      _evSetPreviewZoom(1);
+    });
+
+  _evById('evaluator-preview-open')
+    ?.addEventListener('click', e => {
+      e.stopPropagation();
+      if (_evObjectUrl) window.open(_evObjectUrl, '_blank', 'noopener,noreferrer');
+    });
+
+  _evById('evaluator-preview-fullscreen')
+    ?.addEventListener('click', async e => {
+      e.stopPropagation();
+      const target = _evById('evaluator-preview');
+      if (!target || !target.requestFullscreen) return;
+      try {
+        await target.requestFullscreen();
+      } catch (err) {
+        _evShowFormError('Full Screen could not be opened in this browser.');
+      }
+    });
+
+
+  _evById('evaluator-student-input')
+    ?.addEventListener('input', _evResolveStudent);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _evInitDropzone);
+} else {
+  _evInitDropzone();
+}
+
+
+/* ============================================================
+   BADGES / SCORE HELPERS
+   ============================================================ */
+
+function _evConfidenceBadgeClass(confidence) {
+
+  return {
+    HIGH: 'badge-soft-success',
+    MEDIUM: 'badge-soft-warning',
+    LOW: 'badge-soft-error'
+  }[confidence] || 'badge-soft-warning';
+
+}
+
+
+function _evScoreClass(awarded, max) {
+
+  if (max > 0 && awarded >= max) {
+    return 'text-success';
+  }
+
+  if (awarded <= 0) {
+    return 'text-error';
+  }
+
+  return 'text-base-content';
+}
+
+
+/* Grade preview uses the existing ARMS scale (the server recomputes it). */
+function _evGradeFor(percentage) {
+
+  for (const row of _evGradeScale) {
+    if (percentage >= row.min) return row.grade;
+  }
+
+  return _evGradeScale.length ? 'F' : '—';
+}
+
+
+/* ============================================================
+   TEACHER MARK VALIDATION
+   ============================================================ */
+
+function _evGetTeacherMarks() {
+
+  const inputs =
+    document.querySelectorAll('.evaluator-teacher-mark');
+
+  const marks = [];
+
+  inputs.forEach(input => {
+
+    const max = parseFloat(
+      input.getAttribute('data-max')
+    ) || 0;
+
+    const typed = parseFloat(input.value);
+
+    let value = Number.isNaN(typed) ? 0 : typed;
+
+    /* With a known maximum, clamp to 0..max; with none yet (manual row whose
+       maximum hasn't been typed), only forbid negatives. */
+    value = max > 0
+      ? Math.max(0, Math.min(max, value))
+      : Math.max(0, value);
+
+    /* Only rewrite the field if clamping actually changed what was typed,
+       so decimals like "7." can still be typed. */
+    if (!Number.isNaN(typed) && value !== typed) {
+      input.value = value;
+    }
+
+    marks.push(value);
+  });
+
+  return marks;
+}
+
+
+function _evUpdateTeacherTotal() {
+
+  if (!_evaluatorData) return;
+
+  const marks = _evGetTeacherMarks();
+
+  let total = 0;
+
+  marks.forEach(mark => {
+    total += mark;
+  });
+
+  total = Math.round(total * 100) / 100;
+
+  const maxMarks =
+    parseFloat(_evaluatorData.max_marks) || 0;
+
+  const percentage =
+    maxMarks > 0
+      ? Math.round((total / maxMarks) * 1000) / 10
+      : 0;
+
+  const totalEl =
+    document.getElementById('evaluator-teacher-total');
+
+  const pctEl =
+    document.getElementById('evaluator-teacher-percentage');
+
+  const gradeEl =
+    document.getElementById('evaluator-teacher-grade');
+
+  if (totalEl) {
+    totalEl.textContent = _evFmt(total) + ' / ' + _evFmt(maxMarks);
+    totalEl.classList.toggle('text-error', total > maxMarks);
+  }
+
+  if (pctEl) {
+    pctEl.textContent = percentage + '%';
+  }
+
+  if (gradeEl) {
+    gradeEl.textContent = _evGradeFor(percentage);
+  }
+
+  /* Non-blocking hint when question maximums don't add up to the paper total */
+  const warnEl = document.getElementById('evaluator-max-warning');
+
+  if (warnEl) {
+
+    let sumMax = 0;
+
+    document
+      .querySelectorAll('.evaluator-teacher-mark')
+      .forEach(input => {
+        sumMax += parseFloat(input.getAttribute('data-max')) || 0;
+      });
+
+    sumMax = Math.round(sumMax * 100) / 100;
+
+    if (sumMax > 0 && Math.abs(sumMax - maxMarks) > 1e-9) {
+      warnEl.textContent =
+        'Question maximums add up to ' + _evFmt(sumMax) +
+        ', but Total Maximum Marks is ' + _evFmt(maxMarks) + '.';
+      warnEl.classList.remove('hidden');
+    } else {
+      warnEl.classList.add('hidden');
+    }
+  }
+}
+
+
+/* ============================================================
+   TEACHER REVIEW (AI mode)
+   ============================================================ */
+
+function _evStartTeacherReview() {
+
+  document
+    .querySelectorAll('.evaluator-teacher-mark')
+    .forEach(input => {
+
+      input.disabled = false;
+
+      input.classList.remove(
+        'bg-base-200',
+        'text-base-content/50'
+      );
+
+      input.classList.add(
+        'bg-base-100',
+        'text-base-content'
+      );
+    });
+
+  const reviewNote =
+    document.getElementById('evaluator-review-note');
+
+  if (reviewNote) {
+
+    reviewNote.textContent =
+      'Edit the marks where necessary. The teacher-entered marks will become the final reviewed score.';
+  }
+
+  const reviewBtn =
+    document.getElementById('evaluator-start-review');
+
+  if (reviewBtn) {
+    reviewBtn.classList.add('hidden');
+  }
+
+  const finalizeBtn =
+    document.getElementById('evaluator-finalize');
+
+  if (finalizeBtn) {
+    finalizeBtn.classList.remove('hidden');
+  }
+
+  _evaluatorFinalized = false;
+}
+
+
+/* Collects the teacher's question-wise marks; returns {questions} or {error}. */
+function _evCollectFinalQuestions() {
+
+  _evGetTeacherMarks();
+
+  const inputs = Array.from(document.querySelectorAll('.evaluator-teacher-mark'));
+
+  if (!inputs.length) {
+    return { error: 'Add at least one question before confirming.' };
+  }
+
+  const questions = [];
+  let total = 0;
+
+  for (let i = 0; i < inputs.length; i++) {
+
+    const input = inputs[i];
+    const max = parseFloat(input.getAttribute('data-max')) || 0;
+    const raw = input.value.trim();
+    const label = 'Question ' + (i + 1);
+
+    if (max <= 0) {
+      return {
+        error: _evMode === 'manual'
+          ? label + ': enter the maximum marks for this question.'
+          : label + ' has no maximum marks. Run Edu-AI again or use Manual Evaluation.'
+      };
+    }
+
+    if (raw === '' || Number.isNaN(parseFloat(raw))) {
+      return { error: label + ': enter the marks awarded (use 0 if none).' };
+    }
+
+    const awarded = parseFloat(raw);
+
+    total += awarded;
+
+    questions.push({
+      question_number: parseInt(input.getAttribute('data-question'), 10) || (i + 1),
+      marks_awarded: awarded,
+      max_marks: max
+    });
+  }
+
+  /* AI output can repeat a question number; fall back to simple numbering */
+  const numbers = new Set(questions.map(q => q.question_number));
+
+  if (numbers.size !== questions.length) {
+    questions.forEach((q, i) => { q.question_number = i + 1; });
+  }
+
+  total = Math.round(total * 100) / 100;
+
+  const maxMarks = parseFloat(_evaluatorData.max_marks) || 0;
+
+  if (total > maxMarks) {
+    return {
+      error: 'Total marks (' + _evFmt(total) + ') exceed the Total Maximum Marks (' + _evFmt(maxMarks) + ').'
+    };
+  }
+
+  return { questions, total, maxMarks };
+}
+
+
+async function _evFinalizeTeacherReview() {
+
+  if (!_evaluatorData || _evSaved || _evSaving) return;
+
+  _evSetError('evaluator-review-error', '');
+
+  const collected = _evCollectFinalQuestions();
+
+  if (collected.error) {
+    _evSetError('evaluator-review-error', collected.error);
+    return;
+  }
+
+  _evUpdateTeacherTotal();
+
+  const percentage =
+    collected.maxMarks > 0
+      ? Math.round((collected.total / collected.maxMarks) * 1000) / 10
+      : 0;
+
+  _evaluatorData.teacher_review = {
+    questions: collected.questions,
+    total_score: collected.total,
+    max_marks: collected.maxMarks,
+    percentage: percentage
+  };
+
+  await _evSaveEvaluation(collected.questions, false);
+}
+
+
+/* ============================================================
+   SAVE THE TEACHER-APPROVED EVALUATION
+   ============================================================ */
+
+async function _evSaveEvaluation(questions, replace) {
+
+  if (!_evSession || !_evDraft) return;
+
+  const feedbackEl = _evById('evaluator-teacher-feedback');
+  const finalizeBtn = _evById('evaluator-finalize');
+
+  const formData = new FormData();
+
+  formData.append('session_id', _evSession.session_id);
+  formData.append('college_id', _evDraft.student.college_id);
+  formData.append('mode', _evMode);
+  formData.append('questions', JSON.stringify(questions));
+  formData.append('teacher_feedback', feedbackEl ? feedbackEl.value.trim() : '');
+  formData.append('answer_sheet', _evDraft.file);
+
+  if (_evMode === 'ai') {
+    formData.append('ai_evaluation', JSON.stringify(_evDraft.ai));
+  }
+
+  if (replace) {
+    formData.append('replace', '1');
+  }
+
+  _evSaving = true;
+
+  if (finalizeBtn) {
+    finalizeBtn.disabled = true;
+    finalizeBtn.textContent = 'Saving…';
+  }
+
+  try {
+
+    const response = await fetch('/api/evaluator/finalize', { method: 'POST', body: formData });
+    const data = await response.json();
+
+    if (response.status === 409 && data.duplicate) {
+
+      _evSaving = false;
+
+      const ok = window.confirm(
+        data.error +
+        '\n\nReplace it with this evaluation? The earlier record is kept in the archive, marked "Superseded".'
+      );
+
+      if (ok) {
+        return await _evSaveEvaluation(questions, true);
+      }
+
+      throw new Error('Not saved. The earlier evaluation was kept.');
+    }
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Could not save the evaluation. Please try again.');
+    }
+
+    _evOnSaved(data.record);
+
+  } catch (err) {
+
+    _evSetError('evaluator-review-error', err.message || 'Could not save the evaluation.');
+
+  } finally {
+
+    _evSaving = false;
+
+    if (finalizeBtn && !_evSaved) {
+      finalizeBtn.disabled = false;
+      finalizeBtn.textContent = 'Confirm Final Marks';
+    }
+
+    _evSyncStudentCard();
+  }
+}
+
+
+function _evOnSaved(record) {
+
+  _evSaved = true;
+  _evaluatorFinalized = true;
+
+  /* Remember the question layout so the next student needs no re-typing */
+  if (_evMode === 'manual') {
+    _evManualLayout = Array.from(document.querySelectorAll('.evaluator-teacher-mark'))
+      .map(input => parseFloat(input.getAttribute('data-max')) || 0);
+  }
+
+  /* Lock everything that was editable */
+  document
+    .querySelectorAll('.evaluator-teacher-mark, .evaluator-manual-max, .evaluator-manual-remove, #evaluator-add-question, #evaluator-teacher-feedback')
+    .forEach(ctrl => {
+      ctrl.disabled = true;
+    });
+
+  document
+    .querySelectorAll('.evaluator-teacher-mark')
+    .forEach(input => {
+      input.classList.remove('bg-base-100', 'text-base-content');
+      input.classList.add('bg-base-200', 'text-base-content/50');
+    });
+
+  ['evaluator-finalize', 'evaluator-start-review', 'evaluator-use-ai', 'evaluator-discard', 'evaluator-add-question']
+    .forEach(id => _evById(id)?.classList.add('hidden'));
+
+  /* Show the server-computed figures */
+  const totalEl = _evById('evaluator-teacher-total');
+  const pctEl = _evById('evaluator-teacher-percentage');
+  const gradeEl = _evById('evaluator-teacher-grade');
+
+  if (totalEl) totalEl.textContent = _evFmt(record.final_marks) + ' / ' + _evFmt(record.maximum_marks);
+  if (pctEl) pctEl.textContent = record.percentage + '%';
+  if (gradeEl) gradeEl.textContent = record.grade;
+
+  const reviewBadge = _evById('evaluator-review-status');
+
+  if (reviewBadge) {
+    reviewBadge.textContent = record.status;
+    reviewBadge.className = 'badge badge-success badge-sm font-semibold';
+  }
+
+  const reviewNote = _evById('evaluator-review-note');
+
+  if (reviewNote) {
+    reviewNote.textContent =
+      'Teacher review completed. These are the final reviewed marks for this evaluation.';
+  }
+
+  const banner = _evById('evaluator-final-review-banner');
+
+  if (banner) {
+    banner.classList.remove('hidden');
+    banner.querySelector('p:last-child').textContent =
+      'Saved to Evaluated Papers for ' + record.student_name + ' (' + record.college_id + '). ' +
+      'The teacher-approved marks are the official result.';
+  }
+
+  const actions = _evById('evaluator-actions');
+
+  if (actions) {
+
+    const nextBtn = document.createElement('button');
+
+    nextBtn.type = 'button';
+    nextBtn.id = 'evaluator-next-student';
+    nextBtn.className =
+      'btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white';
+    nextBtn.textContent = 'Next Student';
+    nextBtn.onclick = _evNextStudent;
+
+    actions.appendChild(nextBtn);
+  }
+
+  if (typeof loadEvaluatedPapers === 'function') {
+    loadEvaluatedPapers();
+  }
+
+  _evSyncStudentCard();
+}
+
+
+/* Move on to the next student - the session (question paper, answer key,
+   subject, exam, maximum marks) stays exactly as it is. */
+function _evNextStudent() {
+
+  _evaluatorFile = null;
+  _evById('evaluator-file-input').value = '';
+  _evSetSelectedFile(null);
+
+  _evById('evaluator-student-input').value = '';
+  _evStudent = null;
+  _evResolveStudent();
+
+  _evResetPanel();
+
+  _evById('evaluator-student-input').focus();
+}
+
+
+function _evDiscardDraft() {
+
+  if (_evSaved) return;
+
+  if (!window.confirm('Discard this evaluation without saving?')) return;
+
+  _evResetPanel();
+}
+
+
+/* ============================================================
+   COPY AI MARKS BACK TO TEACHER MARKS
+   ============================================================ */
+
+function _evUseAiMarks() {
+
+  document
+    .querySelectorAll('.evaluator-teacher-mark')
+    .forEach(input => {
+
+      const aiMark =
+        input.getAttribute('data-ai-mark');
+
+      if (aiMark !== null) {
+        input.value = aiMark;
+      }
+    });
+
+  _evUpdateTeacherTotal();
+}
+
+
+/* ============================================================
+   SHARED REVIEW-PANEL PIECES
+   ============================================================ */
+
+function _evBeginPanel() {
+
+  const host = _evById('evaluator-results');
+
+  host.textContent = '';
+  host.classList.remove('hidden');
+
+  _evById('evaluator-idle').classList.add('hidden');
+  _evById('evaluator-idle').classList.remove('flex');
+
+  _evById('evaluator-loading').classList.add('hidden');
+  _evById('evaluator-loading').classList.remove('flex');
+
+  return host;
+}
+
+
+/* Who / what is being evaluated, fixed when evaluation started so changing
+   the picker later can never re-assign a draft to another student. */
+function _evBuildStudentBanner() {
+
+  const box = _evEl('div', 'mb-3 rounded-xl border border-base-300 bg-base-100 p-3');
+
+  box.appendChild(_evEl('p', 'text-sm font-bold', _evDraft.student.name + ' · ' + _evDraft.student.college_id));
+
+  box.appendChild(_evEl(
+    'p',
+    'mt-0.5 text-[11px] text-base-content/55',
+    _evSession.subject + ' — ' + _evSession.exam + ' · Maximum ' + _evFmt(_evSession.max_marks)
+  ));
+
+  const links = _evEl('div', 'mt-2 flex flex-wrap items-center gap-2');
+
+  const base = '/api/evaluator/session/' + encodeURIComponent(_evSession.session_id) + '/file/';
+
+  const addLink = (label, href) => {
+    const a = _evEl('a', 'btn btn-outline btn-xs', label);
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    links.appendChild(a);
+  };
+
+  addLink('Question Paper', base + 'question_paper');
+  addLink('Answer Key', base + 'answer_key');
+
+  if (_evObjectUrl) URL.revokeObjectURL(_evObjectUrl);
+  _evObjectUrl = URL.createObjectURL(_evDraft.file);
+
+  addLink('Student Answer Sheet', _evObjectUrl);
+
+  box.appendChild(links);
+
+  return box;
+}
+
+
+function _evBuildTotalsCard() {
+
+  const totalCard = _evEl('div', 'mt-4 rounded-xl border border-base-300 bg-base-100 p-3.5');
+
+  const totalGrid = _evEl('div', 'grid grid-cols-3 gap-3');
+
+  const makeBox = (label, id, extra) => {
+    const box = _evEl('div', 'rounded-lg bg-base-200/60 px-3 py-2.5');
+    box.appendChild(_evEl('p', 'text-[10px] font-bold uppercase tracking-wider text-base-content/45', label));
+    const value = _evEl('p', 'mt-1 text-lg font-extrabold ' + (extra || ''), '—');
+    value.id = id;
+    box.appendChild(value);
+    return box;
+  };
+
+  totalGrid.appendChild(makeBox('Teacher Total', 'evaluator-teacher-total'));
+  totalGrid.appendChild(makeBox('Percentage', 'evaluator-teacher-percentage', 'text-primary'));
+  totalGrid.appendChild(makeBox('Grade', 'evaluator-teacher-grade'));
+
+  totalCard.appendChild(totalGrid);
+
+  const warn = _evEl('p', 'mt-2 hidden text-[11px] font-medium text-warning');
+  warn.id = 'evaluator-max-warning';
+  totalCard.appendChild(warn);
+
+  /* Final review banner */
+  const finalBanner = _evEl('div', 'mt-3 hidden rounded-lg border border-success/20 bg-success/10 px-3 py-2.5');
+
+  finalBanner.id = 'evaluator-final-review-banner';
+
+  finalBanner.appendChild(_evEl('p', 'text-xs font-semibold text-success', 'Teacher review completed'));
+
+  finalBanner.appendChild(_evEl(
+    'p',
+    'mt-0.5 text-[11px] leading-relaxed text-base-content/60',
+    'These marks are now the teacher-approved result for this evaluation session.'
+  ));
+
+  totalCard.appendChild(finalBanner);
+
+  return totalCard;
+}
+
+
+function _evBuildFeedbackBox() {
+
+  const box = _evEl('div', 'mt-4 rounded-xl border border-base-300 bg-base-100 p-3.5');
+
+  const label = _evEl('label', 'mb-1 block text-[10px] font-bold uppercase tracking-wider text-base-content/45', 'Teacher Feedback / Remarks');
+  label.setAttribute('for', 'evaluator-teacher-feedback');
+  box.appendChild(label);
+
+  const area = document.createElement('textarea');
+  area.id = 'evaluator-teacher-feedback';
+  area.rows = 3;
+  area.maxLength = 4000;
+  area.className = 'textarea textarea-bordered w-full text-sm';
+  area.placeholder = 'Your own feedback for the student…';
+  box.appendChild(area);
+
+  box.appendChild(_evEl(
+    'p',
+    'mt-1 text-[11px] text-base-content/50',
+    'This feedback is shown to the student. AI notes are never shared with students.'
+  ));
+
+  return box;
+}
+
+
+function _evBuildErrorLine() {
+
+  const p = _evEl('p', 'mt-3 hidden rounded-lg border border-error/15 bg-error/5 px-3 py-2 text-xs font-medium text-error');
+  p.id = 'evaluator-review-error';
+  return p;
+}
+
+
+function _evMakeButton(id, cls, text, handler) {
+
+  const btn = document.createElement('button');
+
+  btn.type = 'button';
+  if (id) btn.id = id;
+  btn.className = cls;
+  btn.textContent = text;
+  btn.onclick = handler;
+
+  return btn;
+}
+
+
+/* ============================================================
+   RENDER AI RESULTS
+   ============================================================ */
+
+function _evRenderResults(data) {
+
+  _evaluatorData = data;
+  _evaluatorFinalized = false;
+  _evSaved = false;
+  _evMode = 'ai';
+
+  if (_evDraft) _evDraft.ai = data;
+
+  const host = _evBeginPanel();
+
+  host.appendChild(_evBuildStudentBanner());
+
+
+  /* ----------------------------------------------------------
+     TOP STATUS
+     ---------------------------------------------------------- */
+
+  const statusRow =
+    _evEl(
+      'div',
+      'mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3'
+    );
+
+  const statusLeft =
+    _evEl(
+      'div',
+      'flex items-center gap-2'
+    );
+
+  statusLeft.appendChild(
+    _evEl(
+      'span',
+      'badge badge-primary badge-sm font-semibold',
+      'AI Draft'
+    )
+  );
+
+  statusLeft.appendChild(
+    _evEl(
+      'span',
+      'text-xs text-base-content/55',
+      'Teacher review required'
+    )
+  );
+
+  statusRow.appendChild(statusLeft);
+
+
+  const confidence =
+    _evEl(
+      'span',
+      'badge badge-sm font-semibold ' +
+      _evConfidenceBadgeClass(data.reading_confidence),
+      data.reading_confidence + ' confidence'
+    );
+
+  statusRow.appendChild(confidence);
+
+  host.appendChild(statusRow);
+
+
+  /* ----------------------------------------------------------
+     AI SCORE SUMMARY
+     ---------------------------------------------------------- */
+
+  const aiSummary =
+    _evEl(
+      'div',
+      'mb-4 rounded-xl border border-base-300 bg-base-100 p-3.5'
+    );
+
+  const aiHeader =
+    _evEl(
+      'div',
+      'mb-2 flex items-center justify-between gap-2'
+    );
+
+  aiHeader.appendChild(
+    _evEl(
+      'p',
+      'text-[10px] font-bold uppercase tracking-wider text-base-content/50',
+      'AI evaluation'
+    )
+  );
+
+  aiHeader.appendChild(
+    _evEl(
+      'span',
+      'badge badge-ghost badge-sm text-[10px] font-semibold',
+      'First-pass score'
+    )
+  );
+
+  aiSummary.appendChild(aiHeader);
+
+
+  const aiScoreRow =
+    _evEl(
+      'div',
+      'flex flex-wrap items-end justify-between gap-3'
+    );
+
+  const aiScore =
+    _evEl(
+      'div',
+      'flex items-baseline gap-1'
+    );
+
+  aiScore.appendChild(
+    _evEl(
+      'span',
+      'bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent',
+      String(data.total_score)
+    )
+  );
+
+  aiScore.appendChild(
+    _evEl(
+      'span',
+      'text-lg font-semibold text-base-content/40',
+      '/'
+    )
+  );
+
+  aiScore.appendChild(
+    _evEl(
+      'span',
+      'text-lg font-semibold text-base-content/60',
+      String(data.max_marks)
+    )
+  );
+
+  aiScoreRow.appendChild(aiScore);
+
+
+  const aiPct =
+    _evEl(
+      'span',
+      'text-sm font-bold text-primary',
+      data.percentage + '%'
+    );
+
+  aiScoreRow.appendChild(aiPct);
+
+  aiSummary.appendChild(aiScoreRow);
+
+  host.appendChild(aiSummary);
+
+
+  /* ----------------------------------------------------------
+     OVERALL FEEDBACK (AI - teacher-side only)
+     ---------------------------------------------------------- */
+
+  if (data.overall_feedback) {
+
+    const feedback =
+      _evEl(
+        'div',
+        'mb-4 rounded-xl border border-base-300 bg-base-100 p-3'
+      );
+
+    feedback.appendChild(
+      _evEl(
+        'p',
+        'mb-1 text-[10px] font-bold uppercase tracking-wider text-base-content/50',
+        'AI Overall Feedback (teacher only)'
+      )
+    );
+
+    feedback.appendChild(
+      _evEl(
+        'p',
+        'text-xs leading-relaxed text-base-content/75',
+        data.overall_feedback
+      )
+    );
+
+    host.appendChild(feedback);
+  }
+
+
+  /* ----------------------------------------------------------
+     TEACHER REVIEW HEADER
+     ---------------------------------------------------------- */
+
+  const reviewHeader =
+    _evEl(
+      'div',
+      'mb-3 rounded-xl border border-primary/15 bg-primary/5 p-3'
+    );
+
+  const reviewTop =
+    _evEl(
+      'div',
+      'flex flex-wrap items-center justify-between gap-2'
+    );
+
+  const reviewTitle =
+    _evEl(
+      'div',
+      'flex items-center gap-2'
+    );
+
+  reviewTitle.appendChild(
+    _evEl(
+      'span',
+      'flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary',
+      '✓'
+    )
+  );
+
+  reviewTitle.appendChild(
+    _evEl(
+      'div',
+      'font-semibold text-sm',
+      'Teacher Review'
+    )
+  );
+
+  reviewTop.appendChild(reviewTitle);
+
+
+  const reviewBadge =
+    _evEl(
+      'span',
+      'badge badge-warning badge-sm font-semibold',
+      'Pending Review'
+    );
+
+  reviewBadge.id = 'evaluator-review-status';
+
+  reviewTop.appendChild(reviewBadge);
+
+  reviewHeader.appendChild(reviewTop);
+
+
+  const reviewNote =
+    _evEl(
+      'p',
+      'mt-2 text-[11px] leading-relaxed text-base-content/55',
+      'AI marks are shown below. Click "Start Teacher Review" to edit question-wise marks.'
+    );
+
+  reviewNote.id = 'evaluator-review-note';
+
+  reviewHeader.appendChild(reviewNote);
+
+  host.appendChild(reviewHeader);
+
+
+  /* ----------------------------------------------------------
+     QUESTION CARDS
+     ---------------------------------------------------------- */
+
+  const cards =
+    _evEl(
+      'div',
+      'space-y-3'
+    );
+
+
+  (data.questions || []).forEach(q => {
+
+    const card =
+      _evEl(
+        'div',
+        'rounded-xl border border-base-300 bg-base-100 p-3.5'
+      );
+
+
+    /* Question heading */
+
+    const head =
+      _evEl(
+        'div',
+        'mb-3 flex items-center justify-between gap-2'
+      );
+
+    head.appendChild(
+      _evEl(
+        'span',
+        'text-sm font-bold',
+        'Question ' + q.question_number
+      )
+    );
+
+
+    const aiMark =
+      _evEl(
+        'span',
+        'text-sm font-bold ' +
+        _evScoreClass(q.marks_awarded, q.max_marks),
+        q.marks_awarded + ' / ' + q.max_marks
+      );
+
+    head.appendChild(aiMark);
+
+    card.appendChild(head);
+
+
+    /* Teacher marks row */
+
+    const teacherRow =
+      _evEl(
+        'div',
+        'mb-3 rounded-lg border border-primary/15 bg-primary/5 p-3'
+      );
+
+
+    const teacherGrid =
+      _evEl(
+        'div',
+        'grid gap-3 sm:grid-cols-[1fr_auto]'
+      );
+
+
+    const markInfo =
+      _evEl(
+        'div'
+      );
+
+    markInfo.appendChild(
+      _evEl(
+        'p',
+        'text-[10px] font-bold uppercase tracking-wider text-primary',
+        'Teacher Final Mark'
+      )
+    );
+
+    markInfo.appendChild(
+      _evEl(
+        'p',
+        'mt-1 text-[11px] leading-relaxed text-base-content/55',
+        'AI suggested ' + q.marks_awarded + ' / ' + q.max_marks
+      )
+    );
+
+    teacherGrid.appendChild(markInfo);
+
+
+    const markControl =
+      _evEl(
+        'div',
+        'flex items-center gap-1.5'
+      );
+
+
+    const teacherInput =
+      document.createElement('input');
+
+    teacherInput.type = 'number';
+
+    teacherInput.min = '0';
+
+    teacherInput.max = String(q.max_marks);
+
+    teacherInput.step = '0.5';
+
+    teacherInput.value =
+      String(q.marks_awarded);
+
+    teacherInput.disabled = true;
+
+    teacherInput.setAttribute(
+      'data-question',
+      q.question_number
+    );
+
+    teacherInput.setAttribute(
+      'data-max',
+      q.max_marks
+    );
+
+    teacherInput.setAttribute(
+      'data-ai-mark',
+      q.marks_awarded
+    );
+
+    teacherInput.className =
+      'evaluator-teacher-mark input input-bordered input-sm w-24 bg-base-200 font-bold text-base-content/50 text-center';
+
+
+    teacherInput.addEventListener(
+      'input',
+      _evUpdateTeacherTotal
+    );
+
+
+    markControl.appendChild(teacherInput);
+
+    markControl.appendChild(
+      _evEl(
+        'span',
+        'text-xs font-semibold text-base-content/50',
+        '/ ' + q.max_marks
+      )
+    );
+
+
+    teacherGrid.appendChild(markControl);
+
+    teacherRow.appendChild(teacherGrid);
+
+    card.appendChild(teacherRow);
+
+
+    /* Details (AI reasoning - teacher only) */
+
+    const blocks = [
+
+      [
+        'Transcribed answer',
+        q.transcribed_answer
+      ],
+
+      [
+        'Why AI gave this score',
+        q.evaluation_reasoning
+      ],
+
+      [
+        'Strengths',
+        q.strengths
+      ],
+
+      [
+        'Missing concepts',
+        q.missing_concepts || 'None noted'
+      ]
+
+    ];
+
+
+    blocks.forEach(([label, text]) => {
+
+      const block =
+        _evEl(
+          'div',
+          'mb-3 last:mb-0'
+        );
+
+      block.appendChild(
+        _evEl(
+          'p',
+          'mb-1 text-[10px] font-bold uppercase tracking-wider text-base-content/45',
+          label
+        )
+      );
+
+      block.appendChild(
+        _evEl(
+          'p',
+          'whitespace-pre-wrap text-xs leading-relaxed text-base-content/75',
+          text || '—'
+        )
+      );
+
+      card.appendChild(block);
+
+    });
+
+
+    cards.appendChild(card);
+  });
+
+
+  host.appendChild(cards);
+
+
+  /* Totals, teacher feedback, errors */
+
+  host.appendChild(_evBuildTotalsCard());
+
+  host.appendChild(_evBuildFeedbackBox());
+
+  host.appendChild(_evBuildErrorLine());
+
+
+  /* ----------------------------------------------------------
+     REVIEW ACTIONS
+     ---------------------------------------------------------- */
+
+  const actions =
+    _evEl(
+      'div',
+      'mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end'
+    );
+
+  actions.id = 'evaluator-actions';
+
+  actions.appendChild(_evMakeButton(
+    'evaluator-discard', 'btn btn-ghost btn-sm', 'Discard', _evDiscardDraft
+  ));
+
+  actions.appendChild(_evMakeButton(
+    'evaluator-use-ai', 'btn btn-outline btn-sm', 'Use AI Marks', _evUseAiMarks
+  ));
+
+  actions.appendChild(_evMakeButton(
+    'evaluator-start-review',
+    'btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white',
+    'Start Teacher Review',
+    _evStartTeacherReview
+  ));
+
+  actions.appendChild(_evMakeButton(
+    'evaluator-finalize', 'btn btn-success btn-sm hidden', 'Confirm Final Marks', _evFinalizeTeacherReview
+  ));
+
+  host.appendChild(actions);
+
+
+  /* Initial totals */
+
+  _evUpdateTeacherTotal();
+
+  _evSyncStudentCard();
+}
+
+
+/* ============================================================
+   MANUAL EVALUATION (no AI service is called)
+   ============================================================ */
+
+function _evRenumberManualRows() {
+
+  document.querySelectorAll('#evaluator-manual-rows > div').forEach((row, i) => {
+    row.querySelector('.evaluator-row-label').textContent = 'Q' + (i + 1);
+    row.querySelector('.evaluator-teacher-mark').setAttribute('data-question', i + 1);
+  });
+}
+
+
+function _evAddManualRow(maxValue) {
+
+  const list = _evById('evaluator-manual-rows');
+  const number = list.children.length + 1;
+
+  const row = _evEl(
+    'div',
+    'flex items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-3 py-2'
+  );
+
+  row.appendChild(_evEl('span', 'evaluator-row-label w-9 shrink-0 text-sm font-bold', 'Q' + number));
+
+  const mark = document.createElement('input');
+  mark.type = 'number';
+  mark.min = '0';
+  mark.step = '0.5';
+  mark.placeholder = 'Marks';
+  mark.setAttribute('data-question', number);
+  mark.setAttribute('data-max', maxValue > 0 ? maxValue : 0);
+  mark.className =
+    'evaluator-teacher-mark input input-bordered input-sm w-24 bg-base-100 text-center font-bold';
+  mark.addEventListener('input', _evUpdateTeacherTotal);
+  row.appendChild(mark);
+
+  row.appendChild(_evEl('span', 'text-xs font-semibold text-base-content/50', '/'));
+
+  const max = document.createElement('input');
+  max.type = 'number';
+  max.min = '0.5';
+  max.step = '0.5';
+  max.placeholder = 'Max';
+  if (maxValue > 0) max.value = maxValue;
+  max.className = 'evaluator-manual-max input input-bordered input-sm w-24 text-center';
+  max.addEventListener('input', () => {
+    mark.setAttribute('data-max', parseFloat(max.value) > 0 ? parseFloat(max.value) : 0);
+    _evUpdateTeacherTotal();
+  });
+  row.appendChild(max);
+
+  const remove = _evMakeButton(
+    null, 'evaluator-manual-remove btn btn-ghost btn-xs ml-auto', '✕', () => {
+      if (list.children.length <= 1) return;
+      row.remove();
+      _evRenumberManualRows();
+      _evUpdateTeacherTotal();
+    }
+  );
+  remove.setAttribute('aria-label', 'Remove question');
+  row.appendChild(remove);
+
+  list.appendChild(row);
+}
+
+
+function startManualEvaluation() {
+
+  _evById('evaluator-form-error').classList.add('hidden');
+
+  if (!_evCheckReady()) return;
+
+  /* Manual mode never touches the network until the teacher confirms. */
+  _evMode = 'manual';
+  _evDraft = { student: _evStudent, file: _evaluatorFile, ai: null };
+  _evaluatorData = { mode: 'manual', max_marks: _evSession.max_marks, questions: [] };
+  _evaluatorFinalized = false;
+  _evSaved = false;
+
+  const host = _evBeginPanel();
+
+  host.appendChild(_evBuildStudentBanner());
+
+  const header = _evEl('div', 'mb-3 rounded-xl border border-primary/15 bg-primary/5 p-3');
+
+  const headerTop = _evEl('div', 'flex flex-wrap items-center justify-between gap-2');
+  headerTop.appendChild(_evEl('div', 'text-sm font-semibold', 'Manual Evaluation'));
+
+  const badge = _evEl('span', 'badge badge-warning badge-sm font-semibold', 'Pending Review');
+  badge.id = 'evaluator-review-status';
+  headerTop.appendChild(badge);
+  header.appendChild(headerTop);
+
+  const note = _evEl(
+    'p',
+    'mt-2 text-[11px] leading-relaxed text-base-content/55',
+    'No AI is used. Open the question paper, answer key and answer sheet above, then enter the marks for each question.'
+  );
+  note.id = 'evaluator-review-note';
+  header.appendChild(note);
+
+  host.appendChild(header);
+
+  const rows = _evEl('div', 'space-y-2');
+  rows.id = 'evaluator-manual-rows';
+  host.appendChild(rows);
+
+  const layout = (_evManualLayout && _evManualLayout.length) ? _evManualLayout : [0, 0, 0, 0, 0];
+  layout.forEach(maxValue => _evAddManualRow(maxValue));
+
+  const addBtn = _evMakeButton(
+    'evaluator-add-question', 'btn btn-ghost btn-xs mt-2', '+ Add question', () => {
+      _evAddManualRow(0);
+    }
+  );
+  host.appendChild(addBtn);
+
+  host.appendChild(_evBuildTotalsCard());
+  host.appendChild(_evBuildFeedbackBox());
+  host.appendChild(_evBuildErrorLine());
+
+  const actions = _evEl('div', 'mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end');
+  actions.id = 'evaluator-actions';
+
+  actions.appendChild(_evMakeButton(
+    'evaluator-discard', 'btn btn-ghost btn-sm', 'Discard', _evDiscardDraft
+  ));
+
+  actions.appendChild(_evMakeButton(
+    'evaluator-finalize', 'btn btn-success btn-sm', 'Confirm Final Marks', _evFinalizeTeacherReview
+  ));
+
+  host.appendChild(actions);
+
+  _evUpdateTeacherTotal();
+  _evSyncStudentCard();
+}
+
+
+/* ============================================================
+   READINESS CHECK SHARED BY BOTH MODES
+   ============================================================ */
+
+function _evCheckReady() {
+
+  if (!_evSession || _evEditing) {
+    _evShowFormError('Start an evaluation session first (subject, exam, question paper and answer key).');
+    return false;
+  }
+
+  if (!_evResolveStudent()) {
+    _evShowFormError('Please choose the student (College ID) whose paper you are evaluating.');
+    return false;
+  }
+
+  if (!_evaluatorFile) {
+    _evShowFormError('Please attach the student\'s scanned answer sheet first.');
+    return false;
+  }
+
+  return true;
+}
+
+
+/* ============================================================
+   AI GRADING REQUEST
+   ============================================================ */
+
+async function submitPaperForGrading() {
+
+  document
+    .getElementById('evaluator-form-error')
+    .classList.add('hidden');
+
+
+  if (!_evCheckReady()) {
+    return;
+  }
+
+
+  const formData =
+    new FormData();
+
+  formData.append(
+    'file',
+    _evaluatorFile
+  );
+
+  /* The question paper, answer key, subject, exam and Total Maximum Marks
+     were stored with the session - only the answer sheet is sent per student. */
+  formData.append(
+    'session_id',
+    _evSession.session_id
+  );
+
+
+  const submitBtn =
+    document.getElementById(
+      'evaluator-submit'
+    );
+
+  const startedFor = {
+    student: _evStudent,
+    file: _evaluatorFile,
+    ai: null
+  };
+
+
+  _evDraft = startedFor;
+
+  _evSaving = true;
+  _evSyncStudentCard();
+
+
+  document
+    .getElementById('evaluator-idle')
+    .classList.add('hidden');
+
+  document
+    .getElementById('evaluator-idle')
+    .classList.remove('flex');
+
+
+  document
+    .getElementById('evaluator-results')
+    .classList.add('hidden');
+
+
+  document
+    .getElementById('evaluator-loading')
+    .classList.remove('hidden');
+
+  document
+    .getElementById('evaluator-loading')
+    .classList.add('flex');
+
+
+  try {
+
+    const response =
+      await fetch(
+        '/api/evaluator/grade',
+        {
+          method: 'POST',
+          body: formData
+        }
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        data.error ||
+        'Grading failed. Please try again.'
+      );
+    }
+
+
+    document
+      .getElementById('evaluator-loading')
+      .classList.add('hidden');
+
+    document
+      .getElementById('evaluator-loading')
+      .classList.remove('flex');
+
+
+    _evSaving = false;
+
+    _evRenderResults(data);
+
+  } catch (err) {
+
+    _evDraft = null;
+
+    document
+      .getElementById('evaluator-loading')
+      .classList.add('hidden');
+
+    document
+      .getElementById('evaluator-loading')
+      .classList.remove('flex');
+
+
+    document
+      .getElementById('evaluator-idle')
+      .classList.remove('hidden');
+
+    document
+      .getElementById('evaluator-idle')
+      .classList.add('flex');
+
+
+    _evShowFormError(
+      err.message ||
+      'Something went wrong. Please try again.'
+    );
+
+  } finally {
+
+    _evSaving = false;
+
+    _evSyncStudentCard();
+  }
+}
+
+
+/* ============================================================
+   CLOSE HANDLERS
+   ============================================================ */
+
+document
+  .getElementById('evaluator-modal')
+  ?.addEventListener(
+    'mousedown',
+    e => {
+
+      if (
+        e.target.id ===
+        'evaluator-modal'
+      ) {
+
+        closeEvaluatorModal();
+      }
+    }
+  );
+
+
+document.addEventListener(
+  'keydown',
+  e => {
+
+    if (
+      e.key === 'Escape' &&
+      document
+        .getElementById('evaluator-modal')
+        ?.classList
+        .contains('open')
+    ) {
+
+      closeEvaluatorModal();
+    }
+  }
+);
+
+</script>

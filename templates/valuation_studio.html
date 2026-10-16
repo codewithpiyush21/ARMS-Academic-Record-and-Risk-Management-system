@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ 'business' if request.cookies.get('sram_dark') == '1' else 'corporate' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Valuation Studio - {{ project_title }} - ARMS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS + DaisyUI -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <script>
+    (function () {
+      try {
+        var dark = localStorage.getItem('sram_dark') === '1';
+        document.documentElement.setAttribute('data-theme', dark ? 'business' : 'corporate');
+      } catch (e) {}
+    })();
+
+    function toggleDarkMode() {
+      var isDark = document.documentElement.getAttribute('data-theme') !== 'business';
+      document.documentElement.setAttribute('data-theme', isDark ? 'business' : 'corporate');
+      try {
+        localStorage.setItem('sram_dark', isDark ? '1' : '0');
+        document.cookie = 'sram_dark=' + (isDark ? '1' : '0') + ';path=/;max-age=31536000';
+      } catch (e) {}
+    }
+  </script>
+
+  <style>
+    /* Full height studio canvas styles */
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+   .studio-grid {
+  height: calc(100vh - 68px);
+}
+    .document-viewport {
+      background-color: var(--fallback-b2,oklch(var(--b2)/1));
+      background-image: radial-gradient(var(--fallback-bc,oklch(var(--bc)/0.08)) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .paper-transform-wrap {
+      transform-origin: center center;
+      transition: transform 0.15s ease-out;
+    }
+    /* Toast styles */
+    #studio-toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    .toast-msg {
+      pointer-events: auto;
+      animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-base-100 text-base-content antialiased select-none">
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+<header class="h-[68px] shrink-0 border-b border-base-300 bg-base-100 px-4 shadow-sm flex items-center justify-between gap-4 z-30">
+
+  <!-- Left: Back + Project -->
+  <div class="flex min-w-0 items-center gap-3">
+
+    <a
+      href="{{ url_for('project.dashboard') }}"
+      class="btn btn-sm btn-ghost gap-2 font-semibold">
+
+      <svg xmlns="http://www.w3.org/2000/svg"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="2"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           class="h-4 w-4">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+
+      <span class="hidden md:inline">
+        Back to Dashboard
+      </span>
+
+    </a>
+
+
+    <div class="hidden h-7 w-px bg-base-300 sm:block"></div>
+
+
+    <div class="flex min-w-0 items-center gap-2.5">
+
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-xs font-extrabold text-white shadow-md shadow-indigo-500/20">
+        VS
+      </div>
+
+
+      <div class="min-w-0">
+
+        <div class="flex min-w-0 items-center gap-2">
+
+          <h1 class="max-w-[180px] truncate text-sm font-bold tracking-tight sm:max-w-[280px]">
+            {{ project_title }}
+          </h1>
+
+          <span class="hidden rounded-md bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary sm:inline-flex">
+            Valuation Studio
+          </span>
+
+        </div>
+
+
+        <p class="hidden text-[11px] text-base-content/55 md:block">
+          Answer sheet evaluation &amp; academic grading
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Center: Evaluation Status -->
+  <div class="hidden items-center gap-3 rounded-lg border border-base-300 bg-base-200/60 px-4 py-2 lg:flex">
+
+    <span class="relative flex h-2.5 w-2.5">
+
+      <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60"></span>
+
+      <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-success"></span>
+
+    </span>
+
+
+    <div class="flex items-center gap-2 text-xs font-semibold">
+
+      <span class="text-base-content/65">
+        Student
+      </span>
+
+      <span
+        id="counter-current"
+        class="font-bold text-primary">
+        1
+      </span>
+
+      <span class="text-base-content/35">
+        /
+      </span>
+
+      <span id="counter-total">
+        {{ students|length }}
+      </span>
+
+    </div>
+
+
+    <div class="h-4 w-px bg-base-300"></div>
+
+
+    <div
+      id="counter-evaluated-summary"
+      class="text-xs text-base-content/60">
+
+      <span
+        id="counter-evaluated-count"
+        class="font-bold text-success">
+        0
+      </span>
+
+      evaluated
+
+    </div>
+
+  </div>
+
+
+  <!-- Right: Actions -->
+  <div class="flex shrink-0 items-center gap-2">
+
+    {% if all_projects and all_projects|length > 1 %}
+
+    <div class="dropdown dropdown-end hidden lg:block">
+
+      <label
+        tabindex="0"
+        class="btn btn-sm btn-outline gap-2 border-base-300 text-xs font-semibold">
+
+        <span>
+          Switch Project
+        </span>
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             class="h-3.5 w-3.5">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+
+      </label>
+
+
+      <ul
+        tabindex="0"
+        class="dropdown-content menu z-50 mt-2 w-60 rounded-xl border border-base-300 bg-base-100 p-2 text-xs shadow-xl">
+
+        <li class="menu-title text-[10px] uppercase tracking-wider text-base-content/50">
+          Projects
+        </li>
+
+        {% for ap in all_projects %}
+
+        <li>
+
+          <a
+            href="{{ url_for('valuation.studio', project_id=ap.project_id) }}"
+            class="{{ 'active font-semibold' if ap.project_id == project_id else '' }}">
+
+            <span class="truncate">
+              {{ ap.title }}
+            </span>
+
+          </a>
+
+        </li>
+
+        {% endfor %}
+
+      </ul>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- Excel Export -->
+    <a
+      href="{{ url_for('valuation.export_excel', project_id=project_id) }}"
+      id="btn-export-excel"
+      title="Export Valuation Report to styled Excel workbook"
+      class="btn btn-sm btn-outline gap-2 border-base-300 font-semibold hover:border-success hover:bg-success hover:text-success-content">
+
+      <svg xmlns="http://www.w3.org/2000/svg"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           class="h-4 w-4 text-success">
+
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="8" y1="13" x2="16" y2="13"/>
+        <line x1="8" y1="17" x2="16" y2="17"/>
+        <line x1="10" y1="9" x2="8" y2="9"/>
+
+      </svg>
+
+      <span class="hidden sm:inline">
+        Export Excel
+      </span>
+
+    </a>
+
+
+    <!-- Dark Mode -->
+    <button
+      class="btn btn-square btn-ghost btn-sm"
+      onclick="toggleDarkMode()"
+      title="Toggle Dark/Light Mode"
+      aria-label="Toggle Dark/Light Mode">
+
+      <svg xmlns="http://www.w3.org/2000/svg"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           class="icon-moon h-4 w-4">
+
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+
+      </svg>
+
+      <svg xmlns="http://www.w3.org/2000/svg"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           class="icon-sun h-4 w-4">
+
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1" x2="12" y2="3"/>
+        <line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/>
+        <line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+
+      </svg>
+
+    </button>
+
+  </div>
+
+</header>
+
+  <!-- ================= MAIN TWO-PANE CANVAS ================= -->
+  <main class="studio-grid grid grid-cols-1 lg:grid-cols-12 overflow-hidden bg-base-200/40">
+
+    <!-- ================= LEFT PANE: DOCUMENT VIEWER ================= -->
+<section class="lg:col-span-7 flex min-h-0 h-full flex-col border-r border-base-300 bg-base-200 relative overflow-hidden">
+
+  <!-- Document Toolbar -->
+  <div class="shrink-0 border-b border-base-300 bg-base-100 px-4 py-2.5">
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Document Information -->
+      <div class="flex min-w-0 items-center gap-2.5">
+
+        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-4 w-4">
+
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+
+          </svg>
+
+        </div>
+
+
+        <div class="min-w-0">
+
+          <div class="flex items-center gap-2">
+
+            <span class="text-xs font-bold">
+              Answer Sheet
+            </span>
+
+            <span
+              id="doc-filename-badge"
+              class="hidden max-w-[220px] truncate rounded-md bg-base-200 px-2 py-1 font-mono text-[10px] font-medium text-base-content/65">
+              No file
+            </span>
+
+          </div>
+
+          <p class="hidden text-[10px] text-base-content/45 sm:block">
+            Student answer sheet / scanned document
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- Viewer Controls -->
+      <div class="flex items-center gap-1.5">
+
+        <!-- Zoom -->
+        <div class="join rounded-lg border border-base-300 bg-base-100 p-0.5">
+
+          <button
+            class="btn btn-xs btn-ghost join-item"
+            onclick="zoomDoc(-0.15)"
+            title="Zoom Out (Ctrl -)">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 class="h-3.5 w-3.5">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+
+          </button>
+
+
+          <button
+            id="zoom-level-btn"
+            class="btn btn-xs btn-ghost join-item min-w-[52px] px-2 font-mono text-[11px]"
+            onclick="resetZoom()"
+            title="Reset Zoom">
+
+            100%
+
+          </button>
+
+
+          <button
+            class="btn btn-xs btn-ghost join-item"
+            onclick="zoomDoc(0.15)"
+            title="Zoom In (Ctrl +)">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 class="h-3.5 w-3.5">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+
+          </button>
+
+        </div>
+
+
+        <!-- Rotate -->
+        <button
+          class="btn btn-xs btn-outline border-base-300"
+          onclick="rotateDoc()"
+          title="Rotate 90°">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round"
+               class="h-3.5 w-3.5">
+
+            <path d="M21.5 2v6h-6"/>
+            <path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+
+          </svg>
+
+        </button>
+
+
+        <!-- Upload -->
+        <label
+          class="btn btn-xs border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 cursor-pointer gap-1.5"
+          title="Upload answer sheet PDF or scanned image">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-3.5 w-3.5">
+
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+
+          </svg>
+
+          <span>
+            Upload
+          </span>
+
+          <input
+            type="file"
+            id="paper-upload-input"
+            accept=".pdf,.png,.jpg,.jpeg,.webp"
+            class="hidden"
+            onchange="handlePaperUpload(this)">
+
+        </label>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Document Workspace -->
+  <div
+    id="doc-viewport"
+    class="document-viewport min-h-0 flex-1 overflow-auto p-5 relative">
+
+    <div
+      id="paper-wrapper"
+      class="paper-transform-wrap flex min-h-full w-full items-center justify-center">
+
+      <!-- Image Paper -->
+      <img
+        id="paper-img"
+        src=""
+        alt="Student Answer Sheet"
+        class="hidden max-h-[calc(100vh-145px)] max-w-full rounded-lg border border-base-300 bg-white object-contain shadow-xl">
+
+      <!-- PDF Paper -->
+      <iframe
+        id="paper-pdf"
+        src=""
+        title="Student Answer Sheet PDF"
+        class="hidden h-[calc(100vh-150px)] w-full max-w-[900px] rounded-lg border border-base-300 bg-white shadow-xl">
+      </iframe>
+
+
+      <!-- Empty State -->
+      <div
+        id="paper-dropzone"
+        class="flex w-full max-w-lg cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-base-300 bg-base-100 p-10 text-center shadow-sm transition-all hover:border-primary/50 hover:bg-primary/5"
+        onclick="document.getElementById('paper-upload-input').click()">
+
+        <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-7 w-7">
+
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="12" y2="12"/>
+            <line x1="15" y1="15" x2="12" y2="12"/>
+
+          </svg>
+
+        </div>
+
+
+        <h3 class="text-sm font-bold">
+          No Answer Sheet Attached
+        </h3>
+
+
+        <p class="mt-1 max-w-sm text-xs leading-relaxed text-base-content/55">
+          Upload the student's scanned answer sheet in PDF or image format to begin evaluation.
+        </p>
+
+
+        <button
+          type="button"
+          class="mt-5 rounded-lg border-none bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg">
+
+          <span class="inline-flex items-center gap-1.5">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 class="h-3.5 w-3.5">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+
+            Upload Answer Sheet
+
+          </span>
+
+        </button>
+
+
+        <p class="mt-2 text-[10px] text-base-content/40">
+          PDF, PNG, JPG, JPEG or WebP · Maximum 25MB
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- Upload Loading State -->
+    <div
+      id="paper-upload-loader"
+      class="absolute inset-0 z-20 hidden flex-col items-center justify-center bg-base-100/85 backdrop-blur-sm">
+
+      <span class="loading loading-spinner loading-lg text-primary"></span>
+
+      <p class="mt-3 text-xs font-semibold text-base-content">
+        Uploading and linking student paper…
+      </p>
+
+      <p class="mt-1 text-[10px] text-base-content/50">
+        Please wait while the answer sheet is being processed.
+      </p>
+
+    </div>
+
+  </div>
+
+</section>
+
+    <!-- ================= RIGHT PANE: STICKY EVALUATION RUBRIC (5 COLS) ================= -->
+   <!-- ================= RIGHT PANE: EVALUATION PANEL ================= -->
+<section class="lg:col-span-5 flex min-h-0 h-full flex-col bg-base-100 overflow-hidden">
+
+  <!-- ================= STUDENT NAVIGATION ================= -->
+  <div class="shrink-0 border-b border-base-300 bg-base-100 px-3 py-2.5">
+
+    <div class="flex items-center gap-2">
+
+      <button
+        id="btn-prev-student"
+        class="btn btn-sm btn-outline border-base-300 px-2.5"
+        onclick="navigateStudent(-1)"
+        title="Previous Student (Alt + Left)">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2.2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-4 w-4">
+
+          <polyline points="15 18 9 12 15 6"/>
+
+        </svg>
+
+        <span class="hidden text-xs font-semibold sm:inline">
+          Prev
+        </span>
+
+      </button>
+
+
+      <div class="min-w-0 flex-1">
+
+        <select
+          id="student-select"
+          class="select select-bordered select-sm w-full bg-base-100 text-xs font-semibold"
+          onchange="onStudentSelectChange(this.value)">
+
+          {% for s in students %}
+
+          <option
+            value="{{ loop.index0 }}"
+            {{ 'selected' if loop.index0 == active_student_index else '' }}>
+
+            {{ s.student_id or s.roll_no or 'S' ~ loop.index }} · {{ s.name }} {{ '✓' if s.is_evaluated or s.valuation_marks else '' }}
+
+          </option>
+
+          {% endfor %}
+
+        </select>
+
+      </div>
+
+
+      <button
+        id="btn-next-student"
+        class="btn btn-sm btn-outline border-base-300 px-2.5"
+        onclick="navigateStudent(1)"
+        title="Next Student (Alt + Right)">
+
+        <span class="hidden text-xs font-semibold sm:inline">
+          Next
+        </span>
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2.2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-4 w-4">
+
+          <polyline points="9 18 15 12 9 6"/>
+
+        </svg>
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- ================= STUDENT PROFILE ================= -->
+  <div class="shrink-0 border-b border-base-300 bg-base-100 px-4 py-4">
+
+    <div class="flex items-center justify-between gap-4">
+
+      <!-- Student Identity -->
+      <div class="flex min-w-0 items-center gap-3">
+
+        <div
+          id="student-avatar-initials"
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-md shadow-indigo-500/20">
+          DH
+        </div>
+
+
+        <div class="min-w-0">
+
+          <div class="flex flex-wrap items-center gap-2">
+
+            <h2
+              id="student-name-display"
+              class="break-words text-sm font-bold tracking-tight">
+              Student Name
+            </h2>
+
+
+            <span
+              id="student-risk-badge"
+              class="hidden rounded-md bg-error/10 px-2 py-1 text-[10px] font-bold text-error">
+              At-Risk
+            </span>
+
+          </div>
+
+
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-base-content/55">
+
+            <span>
+              ID:
+              <strong
+                id="student-id-display"
+                class="font-mono font-semibold text-base-content">
+                S1001
+              </strong>
+            </span>
+
+            <span class="text-base-content/30">
+              •
+            </span>
+
+            <span>
+              Attendance:
+              <strong
+                id="student-attendance-display"
+                class="text-base-content">
+                N/A
+              </strong>
+            </span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- Live Result -->
+      <div class="shrink-0 text-right">
+
+        <div class="flex items-baseline justify-end gap-1">
+
+          <span
+            id="live-total-display"
+            class="text-2xl font-black tracking-tight text-primary">
+            0.0
+          </span>
+
+          <span class="text-[11px] font-semibold text-base-content/45">
+            /
+            <span id="rubric-max-total">
+              100
+            </span>
+          </span>
+
+        </div>
+
+
+        <div class="mt-1 flex items-center justify-end gap-1.5">
+
+          <span
+            id="live-pct-display"
+            class="text-[11px] font-semibold text-base-content/60">
+            0.0%
+          </span>
+
+
+          <span
+            id="live-grade-pill"
+            class="badge badge-sm badge-neutral font-bold">
+            F
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- ================= EVALUATION BODY ================= -->
+  <div class="min-h-0 flex-1 overflow-y-auto p-4">
+
+    <!-- Section Header -->
+    <div class="mb-3 flex items-end justify-between gap-3">
+
+      <div>
+
+        <h3 class="text-sm font-bold">
+          Evaluation Criteria
+        </h3>
+
+        <p class="mt-0.5 text-[11px] text-base-content/50">
+          Enter marks for each rubric item.
+        </p>
+
+      </div>
+
+
+      <span class="rounded-md bg-base-200 px-2 py-1 font-mono text-[10px] font-semibold text-base-content/50">
+        Real-time calculation
+      </span>
+
+    </div>
+
+
+    <!-- Rubric -->
+    <div id="rubric-inputs-container" class="space-y-2.5">
+
+      {% for q in rubric %}
+
+      <div
+        class="rubric-card flex items-center justify-between gap-3 rounded-xl border border-base-300 bg-base-200/40 p-3 transition-colors hover:bg-base-200/70">
+
+        <div class="min-w-0 flex-1">
+
+          <div class="flex items-center gap-2">
+
+            <span class="rounded-md bg-base-100 px-2 py-1 font-mono text-[10px] font-bold text-base-content/65 border border-base-300">
+              {{ q.id|upper }}
+            </span>
+
+            <p
+              class="break-words text-xs font-semibold"
+              title="{{ q.name }}">
+              {{ q.name }}
+            </p>
+
+          </div>
+
+
+          <p class="mt-1 text-[10px] text-base-content/50">
+            Maximum marks:
+            <span class="font-semibold">
+              {{ q.max_marks }}
+            </span>
+          </p>
+
+        </div>
+
+
+        <div class="flex shrink-0 items-center gap-1.5">
+
+          <input
+            type="number"
+            data-qid="{{ q.id }}"
+            data-max="{{ q.max_marks }}"
+            min="0"
+            max="{{ q.max_marks }}"
+            step="0.5"
+            placeholder="0"
+            class="rubric-mark-input input input-bordered input-sm w-20 bg-base-100 text-center font-mono text-sm font-bold"
+            oninput="onMarkInputChange(this)">
+
+          <span class="text-[11px] font-semibold text-base-content/45">
+            /
+            {{ q.max_marks }}
+          </span>
+
+        </div>
+
+      </div>
+
+      {% endfor %}
+
+    </div>
+
+
+    <!-- Teacher Remarks -->
+    <div class="mt-6">
+
+      <div class="mb-2 flex items-center justify-between gap-2">
+
+        <label
+          for="valuation-remarks"
+          class="text-sm font-bold">
+          Teacher Remarks &amp; Feedback
+        </label>
+
+        <span class="text-[10px] text-base-content/40">
+          Optional
+        </span>
+
+      </div>
+
+
+      <textarea
+        id="valuation-remarks"
+        rows="4"
+        class="textarea textarea-bordered w-full bg-base-100 text-xs leading-relaxed"
+        placeholder="Add constructive feedback, observations, or remediation suggestions..."></textarea>
+
+    </div>
+
+  </div>
+
+
+  <!-- ================= FOOTER ACTIONS ================= -->
+  <div class="shrink-0 border-t border-base-300 bg-base-100 px-4 py-3">
+
+    <div class="flex flex-col gap-3">
+
+      <!-- Shortcuts -->
+      <div class="hidden text-[10px] text-base-content/50 sm:block">
+
+        <span class="font-semibold">
+          Shortcuts:
+        </span>
+
+        <kbd class="kbd kbd-xs ml-1">
+          Ctrl+S
+        </kbd>
+
+        Save
+
+        <kbd class="kbd kbd-xs ml-2">
+          Alt+N
+        </kbd>
+
+        Next
+
+      </div>
+
+
+      <!-- Buttons -->
+      <div class="flex gap-2">
+
+        <button
+          type="button"
+          id="btn-save-stay"
+          class="btn btn-sm flex-1 border border-base-300 bg-base-100 text-xs font-semibold hover:bg-base-200"
+          onclick="saveCurrentValuation(false)">
+
+          Save
+
+        </button>
+
+
+        <button
+          type="button"
+          id="btn-save-next"
+          class="btn btn-sm flex-[2] border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30"
+          onclick="saveCurrentValuation(true)">
+
+          <span>
+            Save &amp; Next Student
+          </span>
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-3.5 w-3.5">
+
+            <polyline points="9 18 15 12 9 6"/>
+
+          </svg>
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="studio-toast-container"></div>
+
+  <!-- Raw Data Injection -->
+  <script>
+    const PROJECT_ID = {{ project_id|tojson }};
+    const STUDENTS = {{ students|tojson }};
+    const RUBRIC = {{ rubric|tojson }};
+    let ACTIVE_INDEX = {{ active_student_index }};
+
+    // Calculate total max marks from rubric
+    const TOTAL_RUBRIC_MAX = RUBRIC.reduce((acc, q) => acc + (parseFloat(q.max_marks) || 0), 0) || 100;
+
+    // Document Viewer state
+    let _currentZoom = 1.0;
+    let _currentRotation = 0;
+
+    // DOM Elements Cache
+    const elSelect = document.getElementById('student-select');
+    const elName = document.getElementById('student-name-display');
+    const elId = document.getElementById('student-id-display');
+    const elAttendance = document.getElementById('student-attendance-display');
+    const elAvatar = document.getElementById('student-avatar-initials');
+    const elRiskBadge = document.getElementById('student-risk-badge');
+    const elLiveTotal = document.getElementById('live-total-display');
+    const elLivePct = document.getElementById('live-pct-display');
+    const elLiveGrade = document.getElementById('live-grade-pill');
+    const elRemarks = document.getElementById('valuation-remarks');
+    const elPaperImg = document.getElementById('paper-img');
+    const elPaperPdf = document.getElementById('paper-pdf');
+    const elPaperDropzone = document.getElementById('paper-dropzone');
+    const elDocFilename = document.getElementById('doc-filename-badge');
+    const elPaperWrapper = document.getElementById('paper-wrapper');
+    const elZoomBtn = document.getElementById('zoom-level-btn');
+    const elCounterCurrent = document.getElementById('counter-current');
+    const elCounterTotal = document.getElementById('counter-total');
+    const elCounterEvaluated = document.getElementById('counter-evaluated-count');
+
+    // Grade scale lookup helper
+    function getGradeForPct(pct) {
+      if (pct >= 90) return { grade: 'A+', color: 'badge-success' };
+      if (pct >= 80) return { grade: 'A', color: 'badge-success' };
+      if (pct >= 70) return { grade: 'B', color: 'badge-info' };
+      if (pct >= 60) return { grade: 'C', color: 'badge-warning' };
+      if (pct >= 50) return { grade: 'D', color: 'badge-warning' };
+      return { grade: 'F', color: 'badge-error' };
+    }
+
+    // Initialize View
+    function initStudio() {
+      document.getElementById('rubric-max-total').textContent = TOTAL_RUBRIC_MAX;
+      elCounterTotal.textContent = STUDENTS.length;
+      updateEvaluatedCount();
+      loadStudent(ACTIVE_INDEX);
+      setupKeyboardShortcuts();
+    }
+
+    function updateEvaluatedCount() {
+      const evalCount = STUDENTS.filter(s => s.is_evaluated || (s.valuation_marks && Object.keys(s.valuation_marks).length > 0)).length;
+      elCounterEvaluated.textContent = evalCount;
+    }
+
+    // Load active student record into the studio canvas
+    function loadStudent(index) {
+      if (!STUDENTS || STUDENTS.length === 0) return;
+      if (index < 0) index = 0;
+      if (index >= STUDENTS.length) index = STUDENTS.length - 1;
+      ACTIVE_INDEX = index;
+
+      const student = STUDENTS[ACTIVE_INDEX];
+      const sId = student.student_id || student.roll_no || ('S' + (ACTIVE_INDEX + 1));
+      const sName = student.name || 'Unknown Student';
+
+      // Update Top Counter & Selector
+      elCounterCurrent.textContent = ACTIVE_INDEX + 1;
+      elSelect.value = ACTIVE_INDEX;
+
+      // Update Student Card
+      elName.textContent = sName;
+      elId.textContent = sId;
+
+      // Initials Avatar
+      const parts = sName.trim().split(' ');
+      const initials = (parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '');
+      elAvatar.textContent = initials.toUpperCase() || 'ST';
+
+      // Attendance
+      const att = student.attendance;
+      if (att !== undefined && att !== null && att !== '') {
+        elAttendance.textContent = att + '%';
+        if (parseFloat(att) < 75) {
+          elAttendance.classList.add('text-error', 'font-bold');
+        } else {
+          elAttendance.classList.remove('text-error', 'font-bold');
+        }
+      } else {
+        elAttendance.textContent = 'N/A';
+        elAttendance.classList.remove('text-error', 'font-bold');
+      }
+
+      // Populate Rubric Inputs
+      const vMarks = student.valuation_marks || {};
+      const inputs = document.querySelectorAll('.rubric-mark-input');
+      inputs.forEach(input => {
+        const qid = input.getAttribute('data-qid');
+        let val = vMarks[qid];
+        if (val === undefined || val === null) {
+          // Fallback to subjects mark if question matches subject name
+          const rubricItem = RUBRIC.find(r => r.id === qid);
+          if (rubricItem) {
+            const subjName = rubricItem.name.replace(/^Subject \/ Q\d+:\s*/, '').replace(/^Q\d+:\s*/, '').trim();
+            if (student.marks && student.marks[subjName] !== undefined) {
+              val = student.marks[subjName];
+            }
+          }
+        }
+        input.value = (val !== undefined && val !== null && val !== '') ? val : '';
+      });
+
+      // Remarks
+      elRemarks.value = student.remarks || '';
+
+      // Recompute Total & Grade
+      recalcMarks();
+
+      // Load Document / Paper
+      loadStudentPaper(student);
+
+      // Reset doc zoom & rotation
+      resetZoom();
+    }
+
+    // Load Document Viewer for active student
+    function loadStudentPaper(student) {
+      const paperUrl = student.paper_url;
+      const paperFilename = student.paper_filename || (paperUrl ? paperUrl.split('/').pop() : '');
+
+      if (!paperUrl) {
+        elPaperImg.classList.add('hidden');
+        elPaperImg.src = '';
+        elPaperPdf.classList.add('hidden');
+        elPaperPdf.src = '';
+        elPaperDropzone.classList.remove('hidden');
+        elDocFilename.classList.add('hidden');
+        return;
+      }
+
+      elPaperDropzone.classList.add('hidden');
+      elDocFilename.textContent = paperFilename;
+      elDocFilename.classList.remove('hidden');
+
+      const isPdf = paperUrl.toLowerCase().endsWith('.pdf') || (paperFilename && paperFilename.toLowerCase().endsWith('.pdf'));
+      if (isPdf) {
+        elPaperImg.classList.add('hidden');
+        elPaperPdf.src = paperUrl;
+        elPaperPdf.classList.remove('hidden');
+      } else {
+        elPaperPdf.classList.add('hidden');
+        elPaperImg.src = paperUrl;
+        elPaperImg.classList.remove('hidden');
+      }
+    }
+
+    // Live mark input calculation
+    function onMarkInputChange(input) {
+      const max = parseFloat(input.getAttribute('data-max')) || 100;
+      let val = parseFloat(input.value);
+      if (val > max) {
+        input.value = max;
+        showToast(`Max score for this item is ${max}`, 'warning');
+      } else if (val < 0) {
+        input.value = 0;
+      }
+      recalcMarks();
+    }
+
+    function recalcMarks() {
+      const inputs = document.querySelectorAll('.rubric-mark-input');
+      let total = 0.0;
+      inputs.forEach(inp => {
+        const v = parseFloat(inp.value);
+        if (!isNaN(v)) total += v;
+      });
+
+      total = Math.round(total * 100) / 100;
+      const pct = TOTAL_RUBRIC_MAX > 0 ? Math.min(100.0, Math.round((total / TOTAL_RUBRIC_MAX) * 10000) / 100) : 0.0;
+
+      elLiveTotal.textContent = total.toFixed(1);
+      elLivePct.textContent = pct.toFixed(1) + '%';
+
+      const gradeInfo = getGradeForPct(pct);
+      elLiveGrade.textContent = gradeInfo.grade;
+      elLiveGrade.className = `badge badge-sm font-bold ${gradeInfo.color}`;
+
+      // Dynamic At-risk display
+      const currentStudent = STUDENTS[ACTIVE_INDEX];
+      const att = currentStudent.attendance !== undefined && currentStudent.attendance !== null ? parseFloat(currentStudent.attendance) : null;
+      const isRisk = (att !== null && att < 75) || pct < 50;
+
+      if (isRisk) {
+        elRiskBadge.textContent = 'At-Risk';
+        elRiskBadge.className = 'badge badge-sm badge-error font-bold';
+        elRiskBadge.classList.remove('hidden');
+      } else {
+        elRiskBadge.classList.add('hidden');
+      }
+    }
+
+    // Navigation
+    function navigateStudent(direction) {
+      const newIndex = ACTIVE_INDEX + direction;
+      if (newIndex >= 0 && newIndex < STUDENTS.length) {
+        loadStudent(newIndex);
+      } else if (newIndex >= STUDENTS.length) {
+        showToast('You have reached the last student in this roster.', 'info');
+      } else {
+        showToast('You are at the first student.', 'info');
+      }
+    }
+
+    function onStudentSelectChange(val) {
+      loadStudent(parseInt(val, 10));
+    }
+
+    // Save active student valuation via AJAX
+    async function saveCurrentValuation(autoNext = false) {
+      const student = STUDENTS[ACTIVE_INDEX];
+      if (!student) return;
+
+      const sId = student.student_id || student.roll_no || ('S' + (ACTIVE_INDEX + 1));
+      const inputs = document.querySelectorAll('.rubric-mark-input');
+      const marks = {};
+      let totalMarks = 0.0;
+
+      inputs.forEach(inp => {
+        const qid = inp.getAttribute('data-qid');
+        const v = parseFloat(inp.value) || 0.0;
+        marks[qid] = v;
+        totalMarks += v;
+      });
+
+      const remarks = elRemarks.value.trim();
+
+      const btnSaveNext = document.getElementById('btn-save-next');
+      const btnSaveStay = document.getElementById('btn-save-stay');
+      btnSaveNext.disabled = true;
+      btnSaveStay.disabled = true;
+
+      try {
+        const res = await fetch('/api/valuation/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            project_id: PROJECT_ID,
+            roll_no: sId,
+            index: ACTIVE_INDEX,
+            marks: marks,
+            total_marks: totalMarks,
+            remarks: remarks,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Failed to save valuation marks.');
+        }
+
+        // Update local memory
+        student.valuation_marks = marks;
+        student.total_marks = data.student.total_marks;
+        student.percentage = data.student.percentage;
+        student.grade = data.student.grade;
+        student.is_at_risk = data.student.is_at_risk;
+        student.remarks = remarks;
+        student.is_evaluated = true;
+
+        // Update option label in dropdown
+        const opt = elSelect.options[ACTIVE_INDEX];
+        if (opt) {
+          opt.textContent = `${sId} · ${student.name} ✓`;
+        }
+
+        updateEvaluatedCount();
+        showToast(`Saved marks for ${student.name} (${data.student.percentage}%)`, 'success');
+
+        if (autoNext) {
+          if (data.next_index !== null && data.next_index !== undefined) {
+            loadStudent(data.next_index);
+          } else {
+            showToast('All student evaluations completed in this project! 🎉', 'success');
+          }
+        }
+      } catch (err) {
+        showToast(err.message || 'Error saving marks', 'error');
+      } finally {
+        btnSaveNext.disabled = false;
+        btnSaveStay.disabled = false;
+      }
+    }
+
+    // Document Viewer Controls (Zoom, Pan, Rotate)
+    function zoomDoc(delta) {
+      _currentZoom = Math.max(0.4, Math.min(3.0, _currentZoom + delta));
+      applyTransform();
+    }
+
+    function resetZoom() {
+      _currentZoom = 1.0;
+      _currentRotation = 0;
+      applyTransform();
+    }
+
+    function rotateDoc() {
+      _currentRotation = (_currentRotation + 90) % 360;
+      applyTransform();
+    }
+
+    function applyTransform() {
+      elPaperWrapper.style.transform = `scale(${_currentZoom}) rotate(${_currentRotation}deg)`;
+      elZoomBtn.textContent = Math.round(_currentZoom * 100) + '%';
+    }
+
+    // Paper Upload handler
+    async function handlePaperUpload(fileInput) {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+
+      const student = STUDENTS[ACTIVE_INDEX];
+      const sId = student.student_id || student.roll_no || ('S' + (ACTIVE_INDEX + 1));
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('project_id', PROJECT_ID);
+      formData.append('student_id', sId);
+
+      const loader = document.getElementById('paper-upload-loader');
+      loader.classList.remove('hidden');
+      loader.classList.add('flex');
+
+      try {
+        const res = await fetch('/api/valuation/upload_paper', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Paper upload failed.');
+        }
+
+        // Update student local record
+        student.paper_url = data.paper_url;
+        student.paper_filename = data.filename;
+
+        loadStudentPaper(student);
+        showToast('Answer sheet uploaded & linked successfully.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Upload error', 'error');
+      } finally {
+        loader.classList.add('hidden');
+        loader.classList.remove('flex');
+        fileInput.value = '';
+      }
+    }
+
+    // Keyboard Shortcuts
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', e => {
+        // Ignore if user is focused inside a text input or textarea
+        const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+        const isInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+        // Ctrl + S -> Save current
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+          e.preventDefault();
+          saveCurrentValuation(false);
+          return;
+        }
+
+        // Alt + N -> Save & Next
+        if (e.altKey && (e.key === 'n' || e.key === 'N')) {
+          e.preventDefault();
+          saveCurrentValuation(true);
+          return;
+        }
+
+        // Alt + Right -> Next Student (no save)
+        if (e.altKey && e.key === 'ArrowRight') {
+          e.preventDefault();
+          navigateStudent(1);
+          return;
+        }
+
+        // Alt + Left -> Prev Student
+        if (e.altKey && e.key === 'ArrowLeft') {
+          e.preventDefault();
+          navigateStudent(-1);
+          return;
+        }
+
+        // Zoom keys if not focused on inputs
+        if (!isInput) {
+          if (e.key === '+' || e.key === '=') zoomDoc(0.15);
+          if (e.key === '-' || e.key === '_') zoomDoc(-0.15);
+          if (e.key === '0') resetZoom();
+        }
+      });
+    }
+
+    // Lightweight Toast System
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('studio-toast-container');
+      const toast = document.createElement('div');
+
+      const typeClasses = {
+        success: 'alert-success text-success-content',
+        error: 'alert-error text-error-content',
+        warning: 'alert-warning text-warning-content',
+        info: 'alert-info text-info-content',
+      }[type] || 'alert-info';
+
+      toast.className = `alert ${typeClasses} shadow-xl py-2 px-4 rounded-xl text-xs font-semibold flex items-center gap-2 mb-2 toast-msg`;
+      toast.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4 shrink-0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Run on mount
+    document.addEventListener('DOMContentLoaded', initStudio);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1105 @@
+{% extends "base.html" %}
+{% block title %}Student Portal - ARMS{% endblock %}
+
+{% macro grade_badge(grade, pct) -%}
+  <span class="badge badge-sm font-semibold {% if pct is not none and pct < 40 %}badge-soft-error{% elif pct is not none and pct < 60 %}badge-soft-warning{% else %}badge-soft-success{% endif %}">{{ grade }}</span>
+{%- endmacro %}
+{% macro trend_icon(name) -%}
+  {%- if name == 'improving' -%}
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-success"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+  {%- elif name == 'declining' -%}
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-error"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+  {%- else -%}
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="h-4 w-4 opacity-50"><line x1="2" y1="12" x2="22" y2="12"/></svg>
+  {%- endif -%}
+{%- endmacro %}
+{% set risk_tone = 'badge-soft-error' if risk.risk_level == 'High' else ('badge-soft-warning' if risk.risk_level == 'Medium' else 'badge-soft-success') %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+
+  <!-- ============ HERO ============ -->
+  <!-- ============ STUDENT OVERVIEW ============ -->
+<section class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+  <!-- Student Identity -->
+  <div class="border-b border-base-200 p-5 sm:p-6">
+
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+      <div class="flex min-w-0 items-center gap-4">
+
+        <!-- Avatar -->
+        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-xl font-extrabold text-white shadow-md shadow-indigo-500/20">
+          {{ (student.get('name') or session.get('name') or '?')|first|upper }}
+        </div>
+
+
+        <!-- Student Details -->
+        <div class="min-w-0">
+
+          <p class="mb-1 text-[11px] font-bold uppercase tracking-wider text-base-content/45">
+            Student Profile
+          </p>
+
+          <h1 class="break-words text-xl font-bold tracking-tight sm:text-2xl">
+            Welcome back, {{ student.get('name', session.get('name')) }}
+          </h1>
+
+          <p class="mt-1 text-xs text-base-content/60">
+            College ID:
+            <span class="font-mono font-semibold text-base-content/80">
+              {{ student.get('college_id') }}
+            </span>
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- Risk Status -->
+      <div class="shrink-0 self-start sm:self-center">
+
+        <div class="mb-1 text-right text-[10px] font-semibold uppercase tracking-wide text-base-content/40">
+          Academic Risk
+        </div>
+
+        <span class="badge {{ risk_tone }} gap-1.5 px-3 py-3 font-semibold">
+          {{ risk.risk_level }} Risk
+          <span class="opacity-70">·</span>
+          {{ risk.risk_score }}
+        </span>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Academic Overview -->
+  <div class="grid grid-cols-2 gap-px bg-base-200 sm:grid-cols-2 lg:grid-cols-4">
+
+    <!-- CGPA -->
+    <div class="bg-base-100 p-4 sm:p-5">
+
+      <div class="flex items-center justify-between gap-2">
+
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+          CGPA
+        </span>
+
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-3.5 w-3.5">
+
+            <path d="M4 19V5"/>
+            <path d="M4 19h16"/>
+            <path d="m7 15 3-3 3 2 5-6"/>
+
+          </svg>
+
+        </span>
+
+      </div>
+
+      <div class="mt-2 text-2xl font-extrabold tracking-tight text-primary sm:text-3xl">
+        {{ cgpa }}
+      </div>
+
+      <div class="mt-0.5 text-[10px] text-base-content/45">
+        10-point scale
+      </div>
+
+    </div>
+
+
+    <!-- Average Score -->
+    <div class="bg-base-100 p-4 sm:p-5">
+
+      <div class="flex items-center justify-between gap-2">
+
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+          Average Score
+        </span>
+
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-info/10 text-info">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-3.5 w-3.5">
+
+            <path d="M4 19V5"/>
+            <path d="M4 19h16"/>
+            <path d="M7 15v-4"/>
+            <path d="M12 15V8"/>
+            <path d="M17 15V6"/>
+
+          </svg>
+
+        </span>
+
+      </div>
+
+      <div class="mt-2 text-2xl font-bold tracking-tight">
+        {{ risk.average_percentage }}%
+      </div>
+
+      <div class="mt-1 flex items-center gap-1.5 text-[10px] text-base-content/55">
+        {{ trend_icon(risk.trend) }}
+        <span class="capitalize">
+          {{ risk.trend }}
+        </span>
+      </div>
+
+    </div>
+
+
+    <!-- Attendance -->
+    <div class="bg-base-100 p-4 sm:p-5">
+
+      <div class="flex items-center justify-between gap-2">
+
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+          Attendance
+        </span>
+
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg {% if risk.average_attendance is not none and risk.average_attendance < 75 %}bg-error/10 text-error{% else %}bg-success/10 text-success{% endif %}">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-3.5 w-3.5">
+
+            <path d="M3 12h4l3-8 4 16 3-8h4"/>
+
+          </svg>
+
+        </span>
+
+      </div>
+
+      <div class="mt-2 text-2xl font-bold tracking-tight {% if risk.average_attendance is not none and risk.average_attendance < 75 %}text-error{% endif %}">
+        {{ risk.average_attendance }}%
+      </div>
+
+      <div class="mt-1 flex items-center gap-1.5 text-[10px] text-base-content/55">
+        {{ trend_icon(risk.attendance_trend) }}
+        <span class="capitalize">
+          {{ risk.attendance_trend }}
+        </span>
+      </div>
+
+    </div>
+
+
+    <!-- Semesters -->
+    <div class="bg-base-100 p-4 sm:p-5">
+
+      <div class="flex items-center justify-between gap-2">
+
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+          Semesters Recorded
+        </span>
+
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-success/10 text-success">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-3.5 w-3.5">
+
+            <path d="M4 4h16v16H4z"/>
+            <path d="M8 8h8"/>
+            <path d="M8 12h8"/>
+            <path d="M8 16h5"/>
+
+          </svg>
+
+        </span>
+
+      </div>
+
+      <div class="mt-2 text-2xl font-bold tracking-tight">
+        {{ transcript.total_semesters }}
+      </div>
+
+      <div class="mt-0.5 text-[10px] text-base-content/45">
+        Across your academic history
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+  <!-- ============ RECORD + SIDE PANEL ============ -->
+  <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_320px]">
+
+    <!-- Transcript -->
+   <!-- Transcript -->
+<div class="min-w-0 rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+  <!-- Section Header -->
+  <div class="border-b border-base-200 p-5 sm:p-6">
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+      <div>
+
+        <div class="flex items-center gap-2">
+
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 class="h-4 w-4">
+
+              <path d="M4 4h16v16H4z"/>
+              <path d="M8 8h8M8 12h8M8 16h5"/>
+
+            </svg>
+
+          </div>
+
+          <h2 class="text-lg font-bold tracking-tight">
+            Full Academic Record
+          </h2>
+
+        </div>
+
+        <p class="mt-1 text-xs text-base-content/55">
+          Consolidated across {{ transcript.total_semesters }} semester(s)
+        </p>
+
+      </div>
+
+
+      <a
+        class="btn btn-outline btn-sm gap-2"
+        href="{{ url_for('pdf.transcript_pdf_student') }}">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-4 w-4">
+
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+
+        </svg>
+
+        Transcript PDF
+
+      </a>
+
+    </div>
+
+  </div>
+
+
+  {% if transcript.semesters %}
+
+  <!-- Performance Trend -->
+  <div class="border-b border-base-200 p-5 sm:p-6">
+
+    <div class="mb-3">
+
+      <h3 class="text-sm font-bold">
+        Academic Performance Trend
+      </h3>
+
+      <p class="mt-0.5 text-xs text-base-content/50">
+        GPA progression across recorded semesters.
+      </p>
+
+    </div>
+
+    <div class="rounded-xl border border-base-200 bg-base-200/30 p-3 sm:p-4">
+
+      <canvas
+        id="cgpa-trend-chart"
+        height="110">
+      </canvas>
+
+    </div>
+
+  </div>
+
+
+  <!-- Semester Records -->
+  <div class="p-5 sm:p-6">
+
+    <div class="mb-3">
+
+      <h3 class="text-sm font-bold">
+        Semester Records
+      </h3>
+
+      <p class="mt-0.5 text-xs text-base-content/50">
+        Examination-wise academic performance and attendance.
+      </p>
+
+    </div>
+
+
+    <div class="overflow-hidden rounded-xl border border-base-300">
+
+      <div class="overflow-x-auto">
+
+        <table class="w-full text-sm">
+
+          <thead class="border-b border-base-200 bg-base-200/50">
+
+            <tr class="text-left text-[11px] font-bold uppercase tracking-wide text-base-content/55">
+
+              <th class="whitespace-nowrap px-4 py-3">
+                Semester
+              </th>
+
+              <th class="whitespace-nowrap px-4 py-3">
+                Examination
+              </th>
+
+              <th class="whitespace-nowrap px-4 py-3">
+                Percentage
+              </th>
+
+              <th class="whitespace-nowrap px-4 py-3">
+                Grade
+              </th>
+
+              <th class="whitespace-nowrap px-4 py-3">
+                GPA
+              </th>
+
+              <th class="whitespace-nowrap px-4 py-3">
+                Attendance
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody class="divide-y divide-base-200">
+
+            {% for sem in transcript.semesters %}
+
+              {% for exam in sem.exams %}
+
+              <tr class="transition-colors hover:bg-base-200/40">
+
+                <td class="whitespace-nowrap px-4 py-3 text-xs font-medium">
+                  {{ sem.session_name }}
+                </td>
+
+
+                <td class="whitespace-nowrap px-4 py-3 text-xs text-base-content/70">
+                  {{ exam.exam_name }}
+                </td>
+
+
+                <td class="whitespace-nowrap px-4 py-3 text-xs font-semibold">
+                  {{ exam.percentage }}%
+                </td>
+
+
+                <td class="px-4 py-3">
+                  {{ grade_badge(exam.grade, exam.percentage) }}
+                </td>
+
+
+                <td class="whitespace-nowrap px-4 py-3 text-xs font-semibold">
+                  {{ exam.gpa }}
+                </td>
+
+
+                <td class="whitespace-nowrap px-4 py-3 text-xs {% if exam.attendance is not none and exam.attendance < 75 %}font-bold text-error{% else %}font-medium{% endif %}">
+
+                  {{ exam.attendance if exam.attendance is not none else '-' }}{{ '%' if exam.attendance is not none else '' }}
+
+                </td>
+
+              </tr>
+
+              {% endfor %}
+
+            {% endfor %}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  {% else %}
+
+  <!-- Empty Academic Record -->
+  <div class="p-6">
+
+    <div class="flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-base-300 bg-base-200/20 px-6 text-center">
+
+      <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-base-200 text-base-content/40">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-5 w-5">
+
+          <path d="M4 4h16v16H4z"/>
+          <path d="M8 8h8M8 12h8"/>
+
+        </svg>
+
+      </div>
+
+
+      <p class="text-sm font-semibold">
+        No academic records available
+      </p>
+
+
+      <p class="mt-1 max-w-sm text-xs leading-relaxed text-base-content/50">
+        Results will appear here once your teacher publishes them.
+      </p>
+
+    </div>
+
+  </div>
+
+  {% endif %}
+
+</div>
+    <!-- Side panel -->
+   <!-- Side Panel -->
+<div class="flex flex-col gap-5">
+
+
+  <!-- ================= RISK SNAPSHOT ================= -->
+  <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+    <div class="border-b border-base-200 p-5">
+
+      <div class="flex items-center gap-3">
+
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-4 w-4">
+
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+
+          </svg>
+
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold">
+            Risk Snapshot
+          </h3>
+
+          <p class="mt-0.5 text-xs text-base-content/50">
+            Current factors affecting your academic risk.
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="p-5">
+
+      {% if risk.is_at_risk %}
+
+        <p class="mb-3 text-xs text-base-content/60">
+          Factors currently affecting your risk score:
+        </p>
+
+        <ul class="space-y-2">
+
+          {% for d in risk.risk_drivers %}
+
+          <li class="flex items-start gap-2 rounded-lg border border-base-200 bg-base-200/40 px-3 py-2.5">
+
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-warning/10 text-warning">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-3 w-3">
+
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+
+              </svg>
+
+            </span>
+
+            <span class="text-xs font-medium leading-relaxed text-base-content/75">
+              {{ d }}
+            </span>
+
+          </li>
+
+          {% endfor %}
+
+        </ul>
+
+      {% else %}
+
+        <div class="rounded-lg border border-success/20 bg-success/5 px-3 py-3">
+
+          <div class="flex items-start gap-2">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 class="mt-0.5 h-4 w-4 shrink-0 text-success">
+
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+
+            </svg>
+
+            <p class="text-xs font-medium leading-relaxed text-base-content/75">
+              You're on track — no risk factors are currently flagged.
+            </p>
+
+          </div>
+
+        </div>
+
+      {% endif %}
+
+    </div>
+
+  </div>
+
+
+  <!-- ================= AI STUDY BUDDY ================= -->
+  <div class="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 to-secondary/10 p-5 shadow-sm">
+
+    <div class="flex items-center gap-3">
+
+      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-4 w-4">
+
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+
+        </svg>
+
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold">
+          Edu-AI Study Buddy
+        </h3>
+
+        <p class="text-[11px] text-base-content/50">
+          Academic guidance
+        </p>
+      </div>
+
+    </div>
+
+
+    <p class="mt-3 text-xs leading-relaxed text-base-content/70">
+      Ask about your grades, weak subjects, or ways to improve.
+      The assistant can use your published academic results.
+    </p>
+
+
+    <div class="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+
+      <button
+        class="rounded-lg border-none bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:from-blue-700 hover:to-indigo-700"
+        onclick="toggleAiWidget()">
+        Open Chat
+      </button>
+
+
+      <button
+        class="btn btn-outline btn-sm gap-1.5"
+        onclick="openRoadmapModal()"
+        title="AI-analyzed study plan with resources">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-4 w-4 text-primary">
+
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+
+        </svg>
+
+        My Roadmap
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+  <!-- ============ EVALUATED PAPERS (teacher-final, own College ID only) ============ -->
+  {% include "_evaluated_papers_student.html" %}
+
+  <!-- ============ RESULT HISTORY ============ -->
+  <!-- ============ RESULT HISTORY ============ -->
+<section class="mt-8">
+
+  <!-- Section Header -->
+  <div class="mb-4">
+    <h2 class="text-lg font-bold tracking-tight">
+      Result History
+    </h2>
+
+    <p class="mt-1 text-xs text-base-content/55">
+      Review published examination results and subject-wise performance.
+    </p>
+  </div>
+
+
+  {% for sess, exams in results.items() %}
+
+    <!-- Session -->
+    <div class="mb-6">
+
+      <div class="mb-3 flex items-center gap-2">
+
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-3.5 w-3.5">
+
+            <path d="M4 4h16v16H4z"/>
+            <path d="M8 8h8M8 12h8M8 16h5"/>
+
+          </svg>
+
+        </span>
+
+        <h3 class="text-sm font-bold">
+          {{ sess }}
+        </h3>
+
+      </div>
+
+
+      <div class="grid gap-5 md:grid-cols-2">
+
+        {% for exam_name, row in exams.items() %}
+
+        <!-- Result Card -->
+        <div class="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+          <!-- Result Header -->
+          <div class="border-b border-base-200 p-5">
+
+            <div class="flex items-start justify-between gap-3">
+
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wide text-base-content/45">
+                  Examination
+                </p>
+
+                <h4 class="mt-1 text-sm font-bold">
+                  {{ exam_name }}
+                </h4>
+              </div>
+
+              {{ grade_badge(row.grade, row.percentage) }}
+
+            </div>
+
+          </div>
+
+
+          <!-- Subject Table -->
+          <div class="p-5">
+
+            <div class="overflow-hidden rounded-lg border border-base-300">
+
+              <div class="overflow-x-auto">
+
+                <table class="w-full text-sm">
+
+                  <thead class="border-b border-base-200 bg-base-200/50">
+
+                    <tr class="text-left text-[10px] font-bold uppercase tracking-wide text-base-content/55">
+
+                      <th class="px-3 py-2.5">
+                        Subject
+                      </th>
+
+                      <th class="px-3 py-2.5">
+                        Marks
+                      </th>
+
+                      <th class="px-3 py-2.5">
+                        Grade
+                      </th>
+
+                    </tr>
+
+                  </thead>
+
+
+                  <tbody class="divide-y divide-base-200">
+
+                    {% for subj_name, subj in row.subjects.items() %}
+
+                    <tr class="transition-colors hover:bg-base-200/40">
+
+                      <td class="px-3 py-2.5 text-xs font-medium">
+                        {{ subj_name }}
+                      </td>
+
+                      <td class="whitespace-nowrap px-3 py-2.5 text-xs font-semibold">
+                        {{ subj.score }}/{{ subj.max_marks }}
+                      </td>
+
+                      <td class="px-3 py-2.5">
+                        {{ grade_badge(subj.grade, subj.percentage) }}
+                      </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            </div>
+
+
+            <!-- Result Summary -->
+            <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+
+              <div class="rounded-lg border border-base-200 bg-base-200/40 px-3 py-2.5">
+
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-base-content/50">
+                  Total
+                </div>
+
+                <div class="mt-1 text-sm font-bold">
+                  {{ row.total_obtained }}
+                </div>
+
+              </div>
+
+
+              <div class="rounded-lg border border-base-200 bg-base-200/40 px-3 py-2.5">
+
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-base-content/50">
+                  Percentage
+                </div>
+
+                <div class="mt-1 text-sm font-bold">
+                  {{ row.percentage }}%
+                </div>
+
+              </div>
+
+
+              <div class="rounded-lg border border-base-200 bg-base-200/40 px-3 py-2.5">
+
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-base-content/50">
+                  Class Rank
+                </div>
+
+                <div class="mt-1 text-sm font-bold">
+                  #{{ row.rank }}
+                </div>
+
+              </div>
+
+
+              {% if row.attendance is not none %}
+
+              <div class="rounded-lg border border-base-200 bg-base-200/40 px-3 py-2.5">
+
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-base-content/50">
+                  Attendance
+                </div>
+
+                <div class="mt-1 text-sm font-bold {% if row.attendance < 75 %}text-error{% endif %}">
+                  {{ row.attendance }}%
+                </div>
+
+              </div>
+
+              {% else %}
+
+              <div class="rounded-lg border border-base-200 bg-base-200/40 px-3 py-2.5">
+
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-base-content/50">
+                  GPA
+                </div>
+
+                <div class="mt-1 text-sm font-bold">
+                  {{ row.gpa }}
+                </div>
+
+              </div>
+
+              {% endif %}
+
+            </div>
+
+
+            <!-- Download -->
+            <a
+              class="mt-4 inline-flex items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-3.5 py-2 text-xs font-semibold transition hover:bg-base-200"
+              href="{{ url_for('pdf.export_my_report', session_name=sess, exam_name=exam_name) }}">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-4 w-4 text-primary">
+
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+
+              </svg>
+
+              Download Report Card
+
+            </a>
+
+          </div>
+
+        </div>
+
+        {% endfor %}
+
+      </div>
+
+    </div>
+
+  {% else %}
+
+    <!-- Empty State -->
+    <div class="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-base-300 bg-base-100 text-center">
+
+      <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-base-200 text-base-content/40">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-5 w-5">
+
+          <path d="M4 4h16v16H4z"/>
+          <path d="M8 8h8M8 12h8"/>
+
+        </svg>
+
+      </div>
+
+      <p class="text-sm font-semibold">
+        No results published yet
+      </p>
+
+      <p class="mt-1 text-xs text-base-content/50">
+        Published examination results will appear here.
+      </p>
+
+    </div>
+
+  {% endfor %}
+
+</section>
+
+<!-- ============ Performance Alert Modal ============ -->
+{% if risk.is_at_risk %}
+<div class="modal-overlay open" id="perf-alert-modal">
+  <div class="modal-box w-full max-w-md rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-2xl">
+    <span class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </span>
+    <h3 class="text-lg font-bold tracking-tight">Performance Alert</h3>
+    <p class="mt-2 text-sm leading-relaxed opacity-70">Based on your recent performance, you might be at risk in upcoming exams.
+      We encourage you to seek help from your teachers or use the AI study buddy.</p>
+    {% if risk.risk_drivers %}
+    <div class="mt-3 flex flex-wrap justify-center gap-1.5">
+      {% for d in risk.risk_drivers %}<span class="badge badge-warning badge-outline badge-sm">{{ d }}</span>{% endfor %}
+    </div>
+    {% endif %}
+    <button class="btn mt-5 border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30" onclick="document.getElementById('perf-alert-modal').classList.remove('open')">Got it</button>
+  </div>
+</div>
+{% endif %}
+
+{% include "_roadmap_modal.html" %}
+
+<!-- ============ Edu-AI Study Buddy widget ============ -->
+<button class="btn btn-circle fixed bottom-5 right-5 z-50 border-none bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-indigo-500/40 transition-transform duration-300 hover:scale-105 hover:from-blue-700 hover:to-indigo-700" onclick="toggleAiWidget()" aria-label="Open AI study buddy">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+
+<div class="ai-widget glass-panel rounded-2xl shadow-2xl" id="ai-widget">
+  <div class="flex items-center justify-between border-b border-base-300 px-4 py-3">
+    <span class="flex items-center gap-2 text-sm font-semibold">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-warning"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg>
+      Edu-AI Study Buddy
+    </span>
+    <button class="btn btn-circle btn-ghost btn-xs" onclick="toggleAiWidget()" aria-label="Close">✕</button>
+  </div>
+  <div class="chat-log flex-1 overflow-y-auto p-4" id="chat-log">
+    <div class="bot">Hi! Ask me about studies, coding, placements, writing, general knowledge, or your results.</div>
+  </div>
+  <div class="flex gap-2 border-t border-base-300 p-3">
+    <input id="chat-input" placeholder="Ask any question..." class="input input-bordered input-sm flex-1">
+    <button class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700" onclick="sendStudentChat()">Send</button>
+  </div>
+</div>
+
+<script>
+function toggleAiWidget() { document.getElementById('ai-widget').classList.toggle('open'); }
+function appendChat(who, text) {
+  const log = document.getElementById('chat-log');
+  const div = document.createElement('div');
+  div.className = who === 'You' ? 'me' : 'bot';
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+async function sendStudentChat() {
+  const input = document.getElementById('chat-input');
+  const question = input.value.trim();
+  if (!question) return;
+  appendChat('You', question);
+  input.value = '';
+  const res = await fetch('/api/chatbot/student', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }),
+  });
+  const data = await res.json();
+  appendChat('Edu-AI', data.reply || data.error || 'No response.');
+}
+document.getElementById('chat-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') sendStudentChat(); });
+
+// GPA trend chart (single series -> no legend; themed via charts-theme.js)
+(function () {
+  if (!window.Chart || !{{ 'true' if transcript.semesters else 'false' }}) return;
+  applyChartTheme();
+  const v = armsViz();
+  new Chart(document.getElementById('cgpa-trend-chart'), {
+    type: 'line',
+    data: {
+      labels: {{ transcript.semesters | map(attribute='session_name') | list | tojson }},
+      datasets: [{
+        label: 'GPA per Semester',
+        data: {{ transcript.semesters | map(attribute='gpa') | list | tojson }},
+        borderColor: v.series1,
+        backgroundColor: hexAlpha(v.series1, .10),
+        fill: true,
+        tension: 0.3,
+        borderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 5,
+        pointBackgroundColor: v.series1,
+        pointBorderColor: v.surface,
+        pointBorderWidth: 2,
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 10, grid: { color: v.grid }, border: { display: false } },
+        x: { grid: { display: false }, border: { color: v.grid } },
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

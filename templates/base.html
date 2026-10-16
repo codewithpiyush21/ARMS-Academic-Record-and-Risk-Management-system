@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ 'business' if request.cookies.get('sram_dark') == '1' else 'corporate' }}">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>{% block title %}ARMS{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Tailwind CSS + DaisyUI -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css"
+    rel="stylesheet"
+    type="text/css">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+  <!-- ARMS global stylesheet -->
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- Shared light/dark chart palette -->
+  <script src="{{ url_for('static', filename='js/charts-theme.js') }}"></script>
+
+
+  <script>
+    // Apply persisted theme before first paint.
+    (function () {
+      try {
+        var dark = localStorage.getItem('sram_dark') === '1';
+
+        document.documentElement.setAttribute(
+          'data-theme',
+          dark ? 'business' : 'corporate'
+        );
+
+      } catch (e) {
+        // Server-side cookie default will be used.
+      }
+    })();
+
+
+    function toggleDarkMode() {
+
+      var dark =
+        document.documentElement.getAttribute('data-theme') !== 'business';
+
+      document.documentElement.setAttribute(
+        'data-theme',
+        dark ? 'business' : 'corporate'
+      );
+
+      try {
+
+        localStorage.setItem(
+          'sram_dark',
+          dark ? '1' : '0'
+        );
+
+        document.cookie =
+          'sram_dark=' +
+          (dark ? '1' : '0') +
+          ';path=/;max-age=31536000';
+
+      } catch (e) {
+        // Ignore storage errors.
+      }
+    }
+  </script>
+
+
+  {% block head %}{% endblock %}
+
+</head>
+
+
+<body class="min-h-screen bg-base-200 text-base-content antialiased">
+
+
+  <!-- ================= TOP NAVIGATION ================= -->
+
+  <header class="sticky top-0 z-40 border-b border-base-300 bg-base-100 shadow-sm">
+
+    <nav class="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+
+
+      <!-- ================= ARMS BRAND ================= -->
+
+      <a
+        href="{{ url_for('auth.index') }}"
+        class="flex min-w-0 items-center gap-3">
+
+        <!-- Logo -->
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20">
+
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="h-5 w-5">
+
+            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+
+          </svg>
+
+        </span>
+
+
+        <!-- Brand Text -->
+        <span class="min-w-0 leading-tight">
+
+          <span class="block text-[15px] font-extrabold tracking-tight">
+            ARMS
+          </span>
+
+          <span class="hidden text-[11px] font-medium text-base-content/60 sm:block">
+            Academic Record &amp; Management System
+          </span>
+
+        </span>
+
+      </a>
+
+
+      {% if session.get('role') %}
+
+
+      <!-- ================= USER CONTROLS ================= -->
+
+      <div class="flex items-center gap-2 sm:gap-3">
+
+
+        <!-- User / Role -->
+        <div class="hidden items-center gap-2 rounded-lg border border-base-300 bg-base-200 px-3 py-2 sm:flex">
+
+          <div class="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-content">
+
+            {{ (session.get('name') or 'U')[0]|upper }}
+
+          </div>
+
+
+          <div class="leading-tight">
+
+            <div class="max-w-[180px] truncate text-xs font-semibold">
+              {{ session.get('name') }}
+            </div>
+
+            <div class="text-[11px] capitalize text-base-content/55">
+              {{ session.get('role') }}
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- Dark / Light Mode -->
+        <button
+          class="btn btn-square btn-ghost btn-sm"
+          onclick="toggleDarkMode()"
+          title="Toggle dark mode"
+          aria-label="Toggle dark mode">
+
+
+          <!-- Moon -->
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="icon-moon h-4 w-4">
+
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+
+          </svg>
+
+
+          <!-- Sun -->
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="icon-sun h-4 w-4">
+
+            <circle cx="12" cy="12" r="5"/>
+
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+
+          </svg>
+
+        </button>
+
+
+        <!-- Logout -->
+        <a
+          href="{{ url_for('auth.logout') }}"
+          class="btn btn-sm border border-base-300 bg-base-100 px-4 font-semibold hover:bg-base-200">
+
+          Logout
+
+        </a>
+
+      </div>
+
+
+      {% endif %}
+
+    </nav>
+
+  </header>
+
+
+
+  <!-- ================= FLASH MESSAGES ================= -->
+
+  {% with messages = get_flashed_messages() %}
+
+    {% if messages %}
+
+    <div class="mx-auto mt-4 max-w-[1600px] px-4 sm:px-6 lg:px-8">
+
+      <div class="space-y-2">
+
+        {% for m in messages %}
+
+        <div
+          role="alert"
+          class="flex items-start gap-3 rounded-xl border border-info/20 bg-info/10 px-4 py-3 text-sm text-base-content shadow-sm">
+
+
+          <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-info/15 text-info">
+
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-3.5 w-3.5">
+
+              <circle cx="12" cy="12" r="9"/>
+              <line x1="12" y1="11" x2="12" y2="16"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+
+            </svg>
+
+          </span>
+
+
+          <span class="leading-relaxed text-base-content/80">
+            {{ m }}
+          </span>
+
+        </div>
+
+        {% endfor %}
+
+      </div>
+
+    </div>
+
+    {% endif %}
+
+  {% endwith %}
+
+
+
+  <!-- ================= PAGE CONTENT ================= -->
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+
+
+  <!-- ================= FOOTER ================= -->
+
+  <footer class="mt-10 border-t border-base-300 bg-base-100">
+
+    <div class="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-2 px-4 py-5 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
+
+
+      <div class="text-[11px] font-semibold text-base-content/55">
+
+        ARMS
+
+        <span class="mx-1 text-base-content/25">
+          ·
+        </span>
+
+        Academic Record &amp; Management System
+
+      </div>
+
+
+      <div class="text-[10px] text-base-content/40">
+
+        Academic Management Platform
+
+      </div>
+
+
+    </div>
+
+  </footer>
+
+
+
+  <!-- ================= PAGE SCRIPTS ================= -->
+
+  {% block scripts %}{% endblock %}
+
+
+</body>
+
+</html>

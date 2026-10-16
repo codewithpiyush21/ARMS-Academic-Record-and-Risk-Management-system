@@ -1,0 +1,425 @@
+/* ============================================================
+   ARMS — Global UI System
+   Professional academic ERP styling
+   ============================================================ */
+
+html {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ============================================================
+   THEME ICONS
+   ============================================================ */
+
+html[data-theme='business'] .icon-moon {
+  display: none;
+}
+
+html:not([data-theme='business']) .icon-sun {
+  display: none;
+}
+
+
+/* ============================================================
+   VIEW SWITCHER
+   dashboard.js -> showView()
+   ============================================================ */
+
+.view {
+  display: none;
+}
+
+.view.active {
+  display: block;
+  animation: view-in .18s ease-out;
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / .50);
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal-overlay .modal-box {
+  animation: view-in .18s ease-out;
+}
+
+
+/* ============================================================
+   ARMS STANDARD SURFACES
+   Replaces the old heavy glassmorphism appearance
+   ============================================================ */
+
+.glass-panel,
+.glass-card {
+  background: oklch(var(--b1));
+  border: 1px solid oklch(var(--bc) / .10);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / .04),
+    0 4px 12px rgb(0 0 0 / .04);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.glass-card {
+  transition:
+    transform .2s ease,
+    box-shadow .2s ease,
+    border-color .2s ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  border-color: oklch(var(--p) / .25);
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / .06),
+    0 10px 24px rgb(0 0 0 / .07);
+}
+
+
+/* ============================================================
+   SIDEBAR NAVIGATION
+   ============================================================ */
+
+.nav-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+
+  width: auto;
+
+  border: 1px solid transparent;
+  border-radius: .65rem;
+
+  padding: .6rem .8rem;
+
+  font-size: .8125rem;
+  font-weight: 500;
+
+  text-align: left;
+
+  color: oklch(var(--bc) / .78);
+
+  background: transparent;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition:
+    background-color .18s ease,
+    color .18s ease,
+    border-color .18s ease;
+}
+
+@media (min-width: 1024px) {
+  .nav-pill {
+    width: 100%;
+  }
+}
+
+.nav-pill:hover {
+  background: oklch(var(--b2));
+  color: oklch(var(--bc));
+  border-color: oklch(var(--bc) / .06);
+}
+
+.nav-ico {
+  flex-shrink: 0;
+
+  color: currentColor;
+
+  transition:
+    transform .18s ease,
+    color .18s ease;
+}
+
+.nav-pill:hover .nav-ico {
+  color: oklch(var(--p));
+  transform: scale(1.04);
+}
+
+.nav-pill.active {
+  background: oklch(var(--p) / .11);
+  border-color: oklch(var(--p) / .12);
+
+  color: oklch(var(--p));
+
+  font-weight: 600;
+}
+
+.nav-pill.active::after {
+  content: "";
+
+  position: absolute;
+
+  right: .55rem;
+  top: 50%;
+
+  translate: 0 -50%;
+
+  width: .35rem;
+  height: .35rem;
+
+  border-radius: 9999px;
+
+  background: oklch(var(--p));
+
+  box-shadow: 0 0 6px oklch(var(--p) / .45);
+}
+
+
+/* ============================================================
+   SOFT STATUS BADGES
+   ============================================================ */
+
+.badge.badge-soft-error {
+  background: oklch(var(--er) / .14);
+  color: oklch(var(--er));
+  border-color: transparent;
+}
+
+.badge.badge-soft-warning {
+  background: oklch(var(--wa) / .16);
+  color: oklch(var(--wa));
+  border-color: transparent;
+}
+
+.badge.badge-soft-success {
+  background: oklch(var(--su) / .16);
+  color: oklch(var(--su));
+  border-color: transparent;
+}
+
+.badge.badge-soft-info {
+  background: oklch(var(--in) / .14);
+  color: oklch(var(--in));
+  border-color: transparent;
+}
+
+
+/* ============================================================
+   FLOATING AI ASSISTANT
+   ============================================================ */
+
+.ai-widget {
+  position: fixed;
+
+  right: 1.25rem;
+  bottom: 5.75rem;
+
+  z-index: 50;
+
+  width: min(22rem, calc(100vw - 2.5rem));
+  height: 26rem;
+
+  display: none;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  background: oklch(var(--b1));
+
+  border: 1px solid oklch(var(--bc) / .10);
+
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / .16),
+    0 20px 50px rgb(0 0 0 / .10);
+
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.ai-widget.open {
+  display: flex;
+  animation: view-in .18s ease-out;
+}
+
+
+/* ============================================================
+   AI CHAT BUBBLES
+   ============================================================ */
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.chat-log .me,
+.chat-log .bot {
+  max-width: 85%;
+
+  padding: .55rem .75rem;
+
+  border-radius: .85rem;
+
+  font-size: .8125rem;
+  line-height: 1.4;
+
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-log .me {
+  align-self: flex-end;
+
+  background: linear-gradient(
+    to right,
+    #2563eb,
+    #4f46e5
+  );
+
+  color: #fff;
+
+  border-bottom-right-radius: .25rem;
+}
+
+.chat-log .bot {
+  align-self: flex-start;
+
+  background: oklch(var(--b2));
+
+  color: oklch(var(--bc));
+
+  border: 1px solid oklch(var(--bc) / .06);
+
+  border-bottom-left-radius: .25rem;
+}
+
+
+/* ============================================================
+   CHART TYPE SELECTOR
+   ============================================================ */
+
+.chart-type-btn {
+  cursor: pointer;
+
+  color: oklch(var(--bc) / .80);
+
+  transition:
+    transform .18s ease,
+    border-color .18s ease,
+    background-color .18s ease,
+    color .18s ease,
+    box-shadow .18s ease;
+}
+
+.chart-type-btn:hover {
+  transform: translateY(-1px);
+
+  border-color: oklch(var(--p) / .35);
+
+  background: oklch(var(--b2));
+}
+
+.chart-type-btn.active {
+  border-color: oklch(var(--p)) !important;
+
+  background: oklch(var(--p) / .10);
+
+  color: oklch(var(--p));
+
+  box-shadow:
+    0 2px 8px oklch(var(--p) / .08);
+}
+
+
+/* ============================================================
+   THEME-SAFE TEXT HELPERS
+   ============================================================ */
+
+/* Improve readability of older screens that still use
+   Tailwind opacity utilities. */
+
+.glass-panel .opacity-60,
+.glass-card .opacity-60 {
+  opacity: .72;
+}
+
+.glass-panel .opacity-50,
+.glass-card .opacity-50 {
+  opacity: .64;
+}
+
+.glass-panel .opacity-40,
+.glass-card .opacity-40 {
+  opacity: .58;
+}
+
+
+/* ============================================================
+   FORM CONTROLS
+   ============================================================ */
+
+.input,
+.select,
+.textarea {
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+
+  box-shadow:
+    0 0 0 2px oklch(var(--p) / .12);
+}
+
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+
+table th {
+  font-weight: 600;
+}
+
+table tbody tr {
+  transition: background-color .15s ease;
+}
+
+
+/* ============================================================
+   ACCESSIBLE INTERACTION
+   ============================================================ */
+
+button,
+a,
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}

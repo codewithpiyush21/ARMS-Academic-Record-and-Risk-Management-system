@@ -1,0 +1,28 @@
+Flask>=3.0
+pandas>=2.0
+openpyxl>=3.1
+reportlab>=4.0
+gunicorn>=21.2
+python-dotenv>=1.0
+
+# Gemini live mode for the Edu-AI chatbot (degrades to offline replies when
+# GEMINI_API_KEY is not set) - also powers the Paper Evaluator's multimodal
+# handwriting transcription and grading.
+google-generativeai>=0.8.4
+
+# Paper Evaluator: base image handling (works out of the box, no extra
+# memory-hungry native deps - the default preprocessing path is pure
+# Pillow, safe on small/free-tier instances).
+Pillow>=10.0
+
+# Optional - for production parity with the thesis's original design.
+# Uncomment and set config.USE_MONGO = True to enable.
+# pymongo>=4.6
+
+# Optional - only needed if you set PAPER_EVAL_USE_OPENCV=true for full
+# CLAHE-based image preprocessing in the Paper Evaluator. Skip this on
+# memory-constrained hosts (e.g. Render's free 512MB tier) - opencv +
+# numpy add enough resident memory to risk OOM-killing workers on
+# unrelated requests. The default Pillow-only preprocessing needs neither.
+# opencv-python-headless>=4.9
+# numpy>=1.26

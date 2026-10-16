@@ -1,0 +1,1865 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - ARMS{% endblock %}
+{% block content %}
+<div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:px-8">
+<!-- ============ SIDEBAR ============ -->
+<aside class="shrink-0 lg:sticky lg:top-24 lg:w-64 lg:self-start">
+
+  <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+    <!-- Workspace -->
+    <div class="border-b border-base-200 px-4 py-4">
+      <div class="mb-3 text-[11px] font-bold uppercase tracking-wider text-base-content/45">
+        Workspace
+      </div>
+
+      <nav class="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+
+        <button
+          class="nav-pill active w-full"
+          data-nav="home"
+          onclick="showView('home')">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+
+          <span>Dashboard</span>
+        </button>
+
+
+        <button
+          class="nav-pill w-full"
+          data-nav="sheet"
+          onclick="showView('sheet')">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="3" y1="9" x2="21" y2="9"/>
+            <line x1="3" y1="15" x2="21" y2="15"/>
+            <line x1="12" y1="3" x2="12" y2="21"/>
+          </svg>
+
+          <span>Sheet Editor</span>
+        </button>
+
+
+        <button
+          class="nav-pill w-full"
+          data-nav="report"
+          onclick="showView('report')">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+
+          <span>Report Generator</span>
+        </button>
+
+
+        <a
+          href="/valuation"
+          class="nav-pill w-full">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+
+          <span>Valuation Studio</span>
+        </a>
+
+      </nav>
+    </div>
+
+
+    <!-- Quick Actions -->
+    <div class="px-4 py-4">
+      <div class="mb-3 text-[11px] font-bold uppercase tracking-wider text-base-content/45">
+        Quick Actions
+      </div>
+
+      <nav class="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+
+        <button
+          class="nav-pill w-full"
+          onclick="openBlankSheetModal()">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+
+          <span>New Blank Sheet</span>
+        </button>
+
+
+        <button
+          class="nav-pill w-full"
+          onclick="openDetectStudents()">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+
+          <span>Detect Students</span>
+        </button>
+
+
+        <button
+          class="nav-pill w-full"
+          onclick="openTranscriptSearch()">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+
+          <span>Academic Records</span>
+        </button>
+
+
+        <button
+          class="nav-pill w-full"
+          onclick="openEvaluatorModal()">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <rect x="4" y="2" width="16" height="20" rx="2"/>
+            <line x1="8" y1="7" x2="16" y2="7"/>
+            <line x1="8" y1="11" x2="16" y2="11"/>
+            <line x1="8" y1="15" x2="12" y2="15"/>
+          </svg>
+
+          <span>Scan &amp; Evaluate Paper</span>
+        </button>
+
+
+        <button
+          class="nav-pill w-full"
+          data-nav="evaluated"
+          onclick="showView('evaluated'); loadEvaluatedPapers();">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="nav-ico h-[18px] w-[18px] shrink-0">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <polyline points="9 15 11 17 15 13"/>
+          </svg>
+
+          <span>Evaluated Papers</span>
+        </button>
+
+      </nav>
+    </div>
+
+  </div>
+
+
+  <!-- System Tip -->
+  <div class="mt-4 hidden rounded-xl border border-blue-200 bg-blue-50 p-4 lg:block dark:border-blue-900 dark:bg-blue-950/30">
+
+    <div class="mb-2 flex items-center gap-2">
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="h-4 w-4">
+          <circle cx="12" cy="12" r="9"/>
+          <line x1="12" y1="11" x2="12" y2="16"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+
+      </span>
+
+      <span class="text-xs font-bold text-base-content">
+        System Tip
+      </span>
+    </div>
+
+   <p class="text-xs leading-relaxed text-base-content/70"></p>
+      Save your project to instantly recalculate totals, grades, GPA,
+      ranks and at-risk indicators before publishing.
+    </p>
+
+  </div>
+
+</aside>
+
+  <!-- ============ CONTENT ============ -->
+  <div class="min-w-0 flex-1">
+
+    <!-- ============ HOME VIEW ============ -->
+    <div class="view active" id="view-home">
+
+  <!-- Page Header -->
+  <div class="mb-7">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+        Dashboard
+      </h1>
+
+      <p class="text-sm text-base-content/60">
+        Manage academic records, result sheets, reports and student performance.
+      </p>
+    </div>
+  </div>
+
+
+  <!-- ================= QUICK ACTIONS ================= -->
+  <section>
+
+    <div class="mb-3 flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-bold">Quick Actions</h2>
+        <p class="text-xs text-base-content/50">
+          Common academic management tasks
+        </p>
+      </div>
+    </div>
+
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+      <!-- Create Blank Sheet -->
+      <div class="group rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+
+        <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               class="h-5 w-5">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </div>
+
+        <h3 class="text-sm font-bold">
+          Create Blank Sheet
+        </h3>
+
+        <p class="mt-1.5 min-h-[40px] text-xs leading-relaxed text-base-content/55">
+          Start with an empty result sheet and define your academic columns.
+        </p>
+
+        <button
+          class="mt-4 rounded-lg border-none bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30"
+          onclick="openBlankSheetModal()">
+          Create Sheet
+        </button>
+
+      </div>
+
+
+      <!-- Upload File -->
+      <div class="group rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+
+        <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-md shadow-cyan-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-5 w-5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+
+        <h3 class="text-sm font-bold">
+          Upload Result File
+        </h3>
+
+        <p class="mt-1.5 min-h-[40px] text-xs leading-relaxed text-base-content/55">
+          Import Excel or CSV result data with automatic column detection.
+        </p>
+
+        <label
+          class="mt-4 inline-flex cursor-pointer items-center rounded-lg bg-gradient-to-r from-sky-500 to-cyan-500 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-cyan-500/20 transition hover:from-sky-600 hover:to-cyan-600 hover:shadow-lg">
+
+          Upload File
+
+          <input
+            type="file"
+            id="home-import-file"
+            accept=".csv,.xlsx,.xls"
+            class="hidden"
+            onchange="importFromHome()">
+
+        </label>
+
+      </div>
+
+
+      <!-- Academic Records -->
+      <div class="group rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:col-span-2 xl:col-span-1">
+
+        <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-md shadow-fuchsia-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-5 w-5">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </div>
+
+        <h3 class="text-sm font-bold">
+          Academic Records
+        </h3>
+
+        <p class="mt-1.5 min-h-[40px] text-xs leading-relaxed text-base-content/55">
+          Search and view semester-wise academic records for students.
+        </p>
+
+        <button
+          class="mt-4 rounded-lg border border-base-300 bg-base-100 px-4 py-2 text-xs font-semibold text-base-content transition hover:bg-base-200"
+          onclick="openTranscriptSearch()">
+          Search Records
+        </button>
+
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ================= TEMPLATES ================= -->
+  <section class="mt-8">
+
+    <div class="mb-3">
+      <h2 class="text-base font-bold">
+        Result Templates
+      </h2>
+
+      <p class="text-xs text-base-content/50">
+        Start quickly with a predefined academic structure
+      </p>
+    </div>
+
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+      <!-- Basic -->
+      <div class="rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm transition-all duration-200 hover:shadow-md">
+
+        <span class="inline-flex rounded-md bg-info/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-info">
+          Basic
+        </span>
+
+        <h3 class="mt-3 text-sm font-bold">
+          Basic School Grades
+        </h3>
+
+        <p class="mt-1 text-xs leading-relaxed text-base-content/55">
+          Simple grade tracking for school-level academic records.
+        </p>
+
+        <button
+          class="mt-4 rounded-lg border border-base-300 bg-base-100 px-4 py-2 text-xs font-semibold transition hover:bg-base-200"
+          onclick="useTemplate('basic')">
+          Use Template
+        </button>
+
+      </div>
+
+
+      <!-- College -->
+      <div class="rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm transition-all duration-200 hover:shadow-md">
+
+        <span class="inline-flex rounded-md bg-success/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-success">
+          College
+        </span>
+
+        <h3 class="mt-3 text-sm font-bold">
+          College Transcript
+        </h3>
+
+        <p class="mt-1 text-xs leading-relaxed text-base-content/55">
+          University course tracking with GPA and academic performance.
+        </p>
+
+        <button
+          class="mt-4 rounded-lg border border-base-300 bg-base-100 px-4 py-2 text-xs font-semibold transition hover:bg-base-200"
+          onclick="useTemplate('college')">
+          Use Template
+        </button>
+
+      </div>
+
+
+      <!-- Unit Test -->
+      <div class="rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm transition-all duration-200 hover:shadow-md">
+
+        <span class="inline-flex rounded-md bg-error/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-error">
+          Quick
+        </span>
+
+        <h3 class="mt-3 text-sm font-bold">
+          Unit Test Results
+        </h3>
+
+        <p class="mt-1 text-xs leading-relaxed text-base-content/55">
+          Quickly record and manage individual assessment results.
+        </p>
+
+        <button
+          class="mt-4 rounded-lg border border-base-300 bg-base-100 px-4 py-2 text-xs font-semibold transition hover:bg-base-200"
+          onclick="useTemplate('unit_test')">
+          Use Template
+        </button>
+
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ================= PROJECTS ================= -->
+ <!-- ================= PROJECTS ================= -->
+<section class="mt-8">
+
+  <div class="mb-4">
+    <h2 class="text-base font-bold">
+      Academic Projects
+    </h2>
+
+    <p class="text-xs text-base-content/50">
+      Manage saved result projects and evaluation records
+    </p>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+    <div class="border-b border-base-200 bg-base-200/40 px-4 py-3">
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-xs font-semibold text-base-content/60">
+          Saved Projects
+        </span>
+
+        <span class="text-[11px] text-base-content/40">
+          Academic Records
+        </span>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+
+      <table class="w-full min-w-[700px] text-sm">
+
+        <thead class="border-b border-base-200">
+          <tr class="text-left text-[11px] font-bold uppercase tracking-wide text-base-content/50">
+
+            <th class="px-5 py-3">
+              Project
+            </th>
+
+            <th class="px-5 py-3">
+              Session
+            </th>
+
+            <th class="px-5 py-3 text-center">
+              Students
+            </th>
+
+            <th class="px-5 py-3 text-right">
+              Actions
+            </th>
+
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-base-200">
+
+          {% for p in projects %}
+
+          <tr class="transition-colors hover:bg-base-200/40">
+
+            <!-- Project -->
+            <td class="px-5 py-4">
+
+              <div class="flex items-center gap-3">
+
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+
+                  <svg xmlns="http://www.w3.org/2000/svg"
+                       viewBox="0 0 24 24"
+                       fill="none"
+                       stroke="currentColor"
+                       stroke-width="1.8"
+                       stroke-linecap="round"
+                       stroke-linejoin="round"
+                       class="h-4 w-4">
+                    <path d="M4 4h16v16H4z"/>
+                    <path d="M8 8h8M8 12h8M8 16h5"/>
+                  </svg>
+
+                </div>
+
+                <div class="min-w-0">
+
+                  <button
+                    class="block max-w-[340px] break-words text-left text-xs font-bold text-primary hover:underline"
+                    onclick="openProject('{{ p.project_id }}')">
+
+                    {{ p.title }}
+
+                  </button>
+
+                  <div class="mt-0.5 text-[10px] text-base-content/40">
+                    Result Project
+                  </div>
+
+                </div>
+
+              </div>
+
+            </td>
+
+
+            <!-- Session -->
+            <td class="whitespace-nowrap px-5 py-4 text-xs text-base-content/60">
+              {{ p.session }}
+            </td>
+
+
+            <!-- Students -->
+            <td class="px-5 py-4 text-center">
+
+              <span class="inline-flex min-w-[38px] items-center justify-center rounded-md border border-base-300 bg-base-200 px-2.5 py-1 text-[11px] font-bold">
+                {{ p.student_count }}
+              </span>
+
+            </td>
+
+
+            <!-- Actions -->
+            <td class="px-5 py-4">
+
+              <div class="flex flex-wrap justify-end gap-1.5">
+<a
+  href="/valuation/{{ p.project_id }}"
+  title="Evaluate in Valuation Studio"
+  class="rounded-lg border-none bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm shadow-indigo-500/20 transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-md">
+
+  Evaluate
+
+</a>
+
+
+                <button
+                  onclick="openProject('{{ p.project_id }}')"
+                  class="rounded-lg border border-base-300 bg-base-100 px-3 py-1.5 text-[11px] font-semibold transition hover:bg-base-200">
+
+                  Open
+
+                </button>
+
+
+                <button
+                  title="Delete this project"
+                  onclick="deleteProject('{{ p.project_id }}')"
+                  class="rounded-lg border border-error/20 px-3 py-1.5 text-[11px] font-semibold text-error transition hover:bg-error/10">
+
+                  <span class="inline-flex items-center gap-1">
+
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         class="h-3.5 w-3.5">
+
+                      <polyline points="3 6 5 6 21 6"/>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                      <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+                      <line x1="10" y1="11" x2="10" y2="17"/>
+                      <line x1="14" y1="11" x2="14" y2="17"/>
+
+                    </svg>
+
+                    Clear
+
+                  </span>
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+
+          {% else %}
+
+          <tr>
+
+            <td colspan="4" class="px-5 py-14 text-center">
+
+              <div class="mx-auto flex max-w-sm flex-col items-center">
+
+                <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-base-200 text-base-content/40">
+
+                  <svg xmlns="http://www.w3.org/2000/svg"
+                       viewBox="0 0 24 24"
+                       fill="none"
+                       stroke="currentColor"
+                       stroke-width="1.8"
+                       stroke-linecap="round"
+                       stroke-linejoin="round"
+                       class="h-5 w-5">
+                    <path d="M4 4h16v16H4z"/>
+                    <path d="M8 8h8M8 12h8"/>
+                  </svg>
+
+                </div>
+
+                <p class="text-sm font-semibold">
+                  No academic projects yet
+                </p>
+
+                <p class="mt-1 text-xs text-base-content/50">
+                  Create a blank sheet or use a result template to get started.
+                </p>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+</section>
+
+</div>
+
+    <!-- ============ SHEET EDITOR VIEW ============ -->
+    <div class="view" id="view-sheet">
+
+  <!-- ================= PAGE HEADER ================= -->
+  <div class="mb-6">
+
+    <div class="mb-3 flex items-center gap-2 text-xs">
+      <button
+        class="font-medium text-primary hover:underline"
+        onclick="showView('home')">
+        Dashboard
+      </button>
+
+      <span class="text-base-content/35">/</span>
+
+      <span class="font-medium text-base-content/65">
+        Student Data Sheet
+      </span>
+    </div>
+
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+        Student Data Sheet
+      </h1>
+
+      <p class="mt-1 text-sm text-base-content/60">
+        Enter student information, manage subjects and calculate academic results.
+      </p>
+    </div>
+
+  </div>
+
+
+  <!-- ================= MAIN EDITOR ================= -->
+  <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+
+
+    <!-- ================= EDITOR CARD ================= -->
+    <div class="min-w-0 rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+      <!-- Toolbar -->
+      <div class="border-b border-base-200 p-4 sm:p-5">
+
+        <div class="flex flex-col gap-4">
+
+          <!-- Add data controls -->
+          <div class="flex flex-wrap items-end gap-2">
+
+            <div>
+              <label
+                for="subject-name"
+                class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+                Subject
+              </label>
+
+              <input
+                id="subject-name"
+                placeholder="Subject name"
+                class="input input-bordered input-sm w-40 bg-base-100">
+            </div>
+
+
+            <div>
+              <label
+                for="subject-max"
+                class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+                Max Marks
+              </label>
+
+              <input
+                id="subject-max"
+                placeholder="Max marks"
+                type="number"
+                value="100"
+                class="input input-bordered input-sm w-28 bg-base-100">
+            </div>
+
+
+            <button
+              class="btn btn-outline btn-sm gap-1.5"
+              onclick="addSubject()">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="2"
+                   stroke-linecap="round"
+                   class="h-3.5 w-3.5">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+
+              Add Subject
+            </button>
+
+
+            <button
+              class="btn btn-outline btn-sm gap-1.5"
+              onclick="addStudentRow()">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="2"
+                   stroke-linecap="round"
+                   class="h-3.5 w-3.5">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+
+              Add Student
+            </button>
+
+          </div>
+
+
+          <!-- Project controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+
+            <div class="text-xs text-base-content/50">
+              Changes are applied to the current result project.
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+
+              <button
+                class="btn btn-outline btn-sm gap-1.5"
+                onclick="saveSheet()">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     class="h-4 w-4">
+
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                  <polyline points="17 21 17 13 7 13 7 21"/>
+                  <polyline points="7 3 7 8 15 8"/>
+
+                </svg>
+
+                Save Project
+              </button>
+
+
+              <button
+                class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30"
+                onclick="goToReportGenerator()">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     class="h-4 w-4">
+
+                  <line x1="18" y1="20" x2="18" y2="10"/>
+                  <line x1="12" y1="20" x2="12" y2="4"/>
+                  <line x1="6" y1="20" x2="6" y2="14"/>
+
+                </svg>
+
+                Generate Reports
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- Validation / Issues -->
+      <div id="issues" class="px-4 pt-4 sm:px-5"></div>
+
+
+      <!-- Spreadsheet -->
+      <div class="p-4 sm:p-5">
+
+        <div class="overflow-x-auto rounded-xl border border-base-300">
+
+          <table
+            id="sheet-table"
+            class="table table-sm w-full">
+          </table>
+
+        </div>
+
+
+        <!-- Calculated Statistics -->
+        <div id="stats" class="mt-5"></div>
+
+      </div>
+
+    </div>
+
+
+    <!-- ================= RIGHT SIDEBAR ================= -->
+    <div class="flex flex-col gap-5">
+
+
+      <!-- ================= AT-RISK STUDENTS ================= -->
+      <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+        <div class="border-b border-base-200 p-4">
+
+          <div class="flex items-start gap-3">
+
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-error/10 text-error">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-4 w-4">
+
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+
+              </svg>
+
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold">
+                At-Risk Students
+              </h3>
+
+              <p class="mt-0.5 text-xs leading-relaxed text-base-content/55">
+                Students are flagged using attendance and academic performance.
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="p-4">
+
+          <div
+            id="at-risk-list"
+            class="space-y-2 text-xs text-base-content/65">
+            No data yet — save the sheet to see results.
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- ================= ADVANCED CALCULATIONS ================= -->
+      <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+        <div class="border-b border-base-200 p-4">
+
+          <div class="flex items-start gap-3">
+
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-4 w-4">
+
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+
+              </svg>
+
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold">
+                Advanced Calculations
+              </h3>
+
+              <p class="mt-0.5 text-xs text-base-content/55">
+                Apply supported functions to the current sheet.
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="space-y-4 p-4">
+
+          <!-- Function Type -->
+          <div>
+
+            <label
+              for="func-type"
+              class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+              Function Type
+            </label>
+
+            <select
+              id="func-type"
+              onchange="populateFunctions()"
+              class="select select-bordered select-sm w-full bg-base-100">
+
+              <option value="">
+                Select category...
+              </option>
+
+              <option value="aggregate">
+                Aggregate Functions
+              </option>
+
+              <option value="grading">
+                Grading Functions
+              </option>
+
+              <option value="ranking">
+                Ranking Functions
+              </option>
+
+            </select>
+
+          </div>
+
+
+          <!-- Function -->
+          <div>
+
+            <label
+              for="func-name"
+              class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+              Available Functions
+            </label>
+
+            <select
+              id="func-name"
+              onchange="showFuncDesc()"
+              class="select select-bordered select-sm w-full bg-base-100">
+
+              <option value="">
+                Choose function...
+              </option>
+
+            </select>
+
+          </div>
+
+
+          <!-- Description -->
+          <div
+            id="func-desc"
+            class="rounded-lg border border-base-200 bg-base-200/50 px-3 py-3 text-xs leading-relaxed text-base-content/70">
+
+            Select a function to see description and example.
+
+          </div>
+
+
+          <!-- Function Actions -->
+          <div class="grid grid-cols-2 gap-2">
+
+            <button
+              class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30"
+              onclick="applyFunction()">
+
+              Apply Function
+
+            </button>
+
+
+            <button
+              class="btn btn-outline btn-sm"
+              onclick="saveSheet()">
+
+              Auto Calculate All
+
+            </button>
+
+          </div>
+
+
+          <!-- Detect Students -->
+          <button
+            class="btn btn-outline btn-sm w-full"
+            onclick="openDetectStudents()">
+
+            Detect Students from Data
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+    <!-- ============ REPORT GENERATOR VIEW ============ -->
+    <div class="view" id="view-report">
+
+  <!-- ================= PAGE HEADER ================= -->
+  <div class="mb-6">
+
+    <div class="mb-3 flex items-center gap-2 text-xs">
+      <button
+        class="font-medium text-primary hover:underline"
+        onclick="showView('sheet')">
+        Sheet Editor
+      </button>
+
+      <span class="text-base-content/35">/</span>
+
+      <span class="font-medium text-base-content/65">
+        Report Generator
+      </span>
+    </div>
+
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+        Report Generator
+      </h1>
+
+      <p class="mt-1 text-sm text-base-content/60">
+        Generate student performance reports, visualizations and downloadable academic records.
+      </p>
+    </div>
+
+  </div>
+
+
+  <!-- ================= REPORT WORKSPACE ================= -->
+  <div class="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
+
+
+    <!-- ================= CONTROL PANEL ================= -->
+    <div class="space-y-5">
+
+
+      <!-- Student Selection -->
+      <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+        <div class="border-b border-base-200 px-4 py-4">
+
+          <div class="flex items-center gap-3">
+
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-4 w-4">
+
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21c0-4 3-7 8-7s8 3 8 7"/>
+
+              </svg>
+
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold">
+                Student Selection
+              </h3>
+
+              <p class="text-xs text-base-content/50">
+                Choose a student for the report
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="p-4">
+
+          <label
+            for="report-student-select"
+            class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+            Student
+          </label>
+
+          <select
+            id="report-student-select"
+            class="select select-bordered select-sm w-full bg-base-100">
+          </select>
+
+        </div>
+
+      </div>
+
+
+      <!-- Chart Type -->
+      <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+        <div class="border-b border-base-200 px-4 py-4">
+
+          <div>
+            <h3 class="text-sm font-bold">
+              Performance Visualization
+            </h3>
+
+            <p class="mt-0.5 text-xs text-base-content/50">
+              Select how student performance should be displayed.
+            </p>
+          </div>
+
+        </div>
+
+        <div class="p-4">
+
+          <div class="grid grid-cols-3 gap-2">
+
+            <div
+              class="chart-type-btn active flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-base-300 bg-base-100 p-3 text-xs font-semibold transition hover:bg-base-200"
+              data-type="bar"
+              onclick="selectChartType('bar')">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   class="h-5 w-5">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+
+              Bar
+
+            </div>
+
+
+            <div
+              class="chart-type-btn flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-base-300 bg-base-100 p-3 text-xs font-semibold transition hover:bg-base-200"
+              data-type="line"
+              onclick="selectChartType('line')">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-5 w-5">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+
+              Line
+
+            </div>
+
+
+            <div
+              class="chart-type-btn flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-base-300 bg-base-100 p-3 text-xs font-semibold transition hover:bg-base-200"
+              data-type="pie"
+              onclick="selectChartType('pie')">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-5 w-5">
+                <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+                <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+              </svg>
+
+              Pie
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- Actions -->
+      <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+        <div class="border-b border-base-200 px-4 py-4">
+
+          <h3 class="text-sm font-bold">
+            Report Actions
+          </h3>
+
+          <p class="mt-0.5 text-xs text-base-content/50">
+            Preview, download or analyze the selected report.
+          </p>
+
+        </div>
+
+
+        <div class="space-y-2 p-4">
+
+          <button
+            class="w-full rounded-lg border-none bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30"
+            onclick="generatePreview()">
+            Generate Preview
+          </button>
+
+
+          <button
+            class="btn btn-outline btn-sm w-full"
+            onclick="downloadReportPdf()">
+            Download PDF
+          </button>
+
+
+          <button
+            class="btn btn-outline btn-sm w-full"
+            onclick="downloadReportExcel()">
+            Download Excel
+          </button>
+
+
+          <div class="my-3 border-t border-base-200"></div>
+
+
+          <button
+            class="btn btn-ghost btn-sm w-full"
+            onclick="summarizeResults()">
+            Summarize Results (AI)
+          </button>
+
+
+          <button
+            class="btn btn-ghost btn-sm w-full"
+            onclick="openStudentRoadmap()">
+            Improvement Roadmap (AI)
+          </button>
+
+
+          <button
+            class="btn btn-ghost btn-sm w-full"
+            onclick="generateAllStudents()">
+            Generate All Students
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <!-- Publish -->
+      <div class="rounded-xl border border-base-300 bg-base-100 shadow-sm">
+
+        <div class="border-b border-base-200 px-4 py-4">
+
+          <div class="flex items-center gap-3">
+
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-success/10 text-success">
+
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.8"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   class="h-4 w-4">
+
+                <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+
+              </svg>
+
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold">
+                Publish to Database
+              </h3>
+
+              <p class="text-xs text-base-content/50">
+                Add finalized results to student history.
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="space-y-3 p-4">
+
+          <div>
+
+            <label
+              for="db-session-name"
+              class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+              Session Name
+            </label>
+
+            <input
+              id="db-session-name"
+              placeholder="e.g., Semester 8"
+              class="input input-bordered input-sm w-full bg-base-100">
+
+          </div>
+
+
+          <div>
+
+            <label
+              for="db-exam-name"
+              class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-base-content/55">
+              Exam / Report Name
+            </label>
+
+            <input
+              id="db-exam-name"
+              placeholder="e.g., Mid-Term Exam"
+              class="input input-bordered input-sm w-full bg-base-100">
+
+          </div>
+
+
+          <button
+            class="btn btn-sm mt-1 w-full border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30"
+            onclick="uploadToDatabase()">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 class="h-4 w-4">
+
+              <ellipse cx="12" cy="5" rx="9" ry="3"/>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+
+            </svg>
+
+            Upload Result to Database
+
+          </button>
+
+
+          <p class="text-[11px] leading-relaxed text-base-content/50">
+            Publishing pushes finalized results into each student's portal history.
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- ================= REPORT PREVIEW ================= -->
+    <div
+      id="report-card-container"
+      class="min-w-0">
+
+      <div class="flex min-h-[520px] h-full flex-col items-center justify-center rounded-xl border border-base-300 bg-base-100 p-10 text-center shadow-sm">
+
+        <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+
+          <svg xmlns="http://www.w3.org/2000/svg"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.5"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               class="h-7 w-7">
+
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+
+          </svg>
+
+        </div>
+
+
+        <h3 class="text-sm font-bold">
+          Report Preview
+        </h3>
+
+
+        <p class="mt-1 max-w-sm text-xs leading-relaxed text-base-content/55">
+          Select a student and click
+          <span class="font-semibold text-base-content/75">
+            Generate Preview
+          </span>
+          to display the academic report.
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+    <!-- ============ ACADEMIC RECORD VIEW ============ -->
+    <div class="view" id="view-transcript">
+      <div class="mb-4 flex items-center gap-2 text-sm">
+        <button class="link-hover link opacity-70" onclick="showView('home')">Dashboard</button>
+        <span class="opacity-40">/</span>
+        <span class="font-medium" id="transcript-crumb">Academic Record</span>
+      </div>
+      <div class="glass-panel rounded-2xl p-6 shadow-sm" id="transcript-container">
+        <p class="py-8 text-center text-sm opacity-60">Search for a student to view their full academic record.</p>
+      </div>
+    </div>
+
+    <!-- ============ Evaluated Papers (Scan & Evaluate archive) ============ -->
+    <div class="view" id="view-evaluated">
+      {% include "_evaluated_papers_teacher.html" %}
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ Custom Blank Sheet Modal ============ -->
+<div class="modal-overlay" id="blank-sheet-modal">
+  <div class="modal-box w-full max-w-lg rounded-2xl border border-base-300/60 bg-base-100 p-6 shadow-2xl">
+    <h3 class="text-lg font-bold tracking-tight">Create Custom Blank Sheet</h3>
+    <p class="mt-1 text-sm opacity-60">Select the columns you want to include in your new sheet.</p>
+    <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Student Name" checked disabled class="checkbox checkbox-primary checkbox-sm"> Student Name</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="College Id" checked disabled class="checkbox checkbox-primary checkbox-sm"> College Id</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Mother Name" class="checkbox checkbox-primary checkbox-sm"> Mother Name</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Father Name" class="checkbox checkbox-primary checkbox-sm"> Father Name</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Email Id" class="checkbox checkbox-primary checkbox-sm"> Email Id</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Phone Number" class="checkbox checkbox-primary checkbox-sm"> Phone Number</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Department" class="checkbox checkbox-primary checkbox-sm"> Department</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Date Of Birth" class="checkbox checkbox-primary checkbox-sm"> Date Of Birth</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Branch" class="checkbox checkbox-primary checkbox-sm"> Branch</label>
+      <label class="flex items-center gap-2 rounded-lg border border-base-300/70 px-3 py-2 text-sm"><input type="checkbox" value="Year" class="checkbox checkbox-primary checkbox-sm"> Year</label>
+    </div>
+    <div class="mt-6 flex justify-end gap-2">
+      <button class="btn btn-ghost" onclick="closeBlankSheetModal()">Cancel</button>
+      <button class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30" onclick="createBlankSheet()">Create Sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Detect Students Modal ============ -->
+<div class="modal-overlay" id="detect-modal">
+  <div class="modal-box w-full max-w-xl rounded-2xl border border-base-300/60 bg-base-100 p-6 shadow-2xl">
+    <h3 class="text-lg font-bold tracking-tight">Detect Students from Pasted Data</h3>
+    <p class="mt-1 text-sm opacity-60">Paste tab or comma-separated rows (Student ID, Name, then marks columns).</p>
+    <textarea id="detect-textarea" rows="8" class="textarea textarea-bordered mt-4 w-full font-mono text-xs leading-relaxed"></textarea>
+    <div class="mt-5 flex justify-end gap-2">
+      <button class="btn btn-ghost" onclick="closeDetectModal()">Cancel</button>
+      <button class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30" onclick="runDetectStudents()">Detect &amp; Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Transcript Search Modal ============ -->
+<div class="modal-overlay" id="transcript-search-modal">
+  <div class="modal-box w-full max-w-md rounded-2xl border border-base-300/60 bg-base-100 p-6 shadow-2xl">
+    <h3 class="text-lg font-bold tracking-tight">View Academic Records</h3>
+    <p class="mt-1 text-sm opacity-60">Enter the student's College ID to view their full Semester 1–8 record.</p>
+    <input id="transcript-search-id" placeholder="e.g., S1001" class="input input-bordered mt-4 w-full">
+    <div class="mt-5 flex justify-end gap-2">
+      <button class="btn btn-ghost" onclick="closeTranscriptSearch()">Cancel</button>
+      <button class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30" onclick="loadTranscript()">View Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ AI Assistant floating widget ============ -->
+<button class="btn btn-circle fixed bottom-5 right-5 z-50 border-none bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-indigo-500/40 transition-transform duration-300 hover:scale-105 hover:from-blue-700 hover:to-indigo-700" onclick="toggleAiWidget()" aria-label="Open AI assistant">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+</button>
+
+<div class="ai-widget glass-panel rounded-2xl shadow-2xl" id="ai-widget">
+  <div class="flex items-center justify-between border-b border-base-300/60 px-4 py-3">
+    <span class="flex items-center gap-2 text-sm font-semibold">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-warning"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg>
+      Edu-AI Assistant
+    </span>
+    <button class="btn btn-circle btn-ghost btn-xs" onclick="toggleAiWidget()" aria-label="Close">✕</button>
+  </div>
+  <div class="chat-log flex-1 overflow-y-auto p-4" id="chat-log">
+    <div class="bot">Hello! Ask me about ARMS, studies, coding, careers, writing, general knowledge, or another topic.</div>
+  </div>
+  <div class="flex gap-2 border-t border-base-300/60 p-3">
+    <input id="chat-input" placeholder="Ask a question..." class="input input-bordered input-sm flex-1">
+    <button class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700" onclick="sendTeacherChat()">Send</button>
+  </div>
+</div>
+
+
+<!-- Manual Parent Email Modal -->
+<div id="manual-email-modal" class="modal !fixed !inset-0 !z-[999999]">
+    <div class="modal-box !relative !z-[1000000]">
+        <h3 class="font-bold text-lg">Send Parent Email</h3>
+
+        <p class="py-2">
+            Student:
+            <span id="manual-email-student-name" class="font-semibold"></span>
+        </p>
+
+        <input
+            type="hidden"
+            id="manual-email-student-id"
+        >
+
+        <label class="form-control w-full">
+            <div class="label">
+                <span class="label-text">Father / Parent Email</span>
+            </div>
+
+            <input
+                type="email"
+                id="manual-parent-email"
+                placeholder="parent@example.com"
+                class="input input-bordered w-full"
+            >
+        </label>
+
+        <div class="modal-action">
+            <button
+                type="button"
+                class="btn"
+                onclick="closeManualEmailModal()"
+            >
+                Cancel
+            </button>
+
+            <button
+                type="button"
+                id="manual-email-send-btn"
+                class="btn btn-primary"
+                onclick="sendManualParentEmail()"
+            >
+                Send Email
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ARMS Custom Notification -->
+<div id="arms-alert-modal"
+     style="display:none; position:fixed; inset:0; z-index:1000000;
+            place-items:center; background:rgba(0,0,0,0.45);">
+
+  <div style="width:min(420px, calc(100% - 32px));
+              border-radius:16px;
+              background:white;
+              padding:24px;
+              box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+      <div style="width:38px; height:38px; border-radius:10px;
+                  display:grid; place-items:center;
+                  background:linear-gradient(135deg,#2563eb,#4f46e5);
+                  color:white; font-weight:800;">
+        A
+      </div>
+
+      <div style="font-size:18px; font-weight:800; color:#111827;">
+        ARMS
+      </div>
+    </div>
+
+    <div id="arms-alert-message"
+         style="font-size:14px; line-height:1.6; color:#374151; margin-bottom:20px;">
+    </div>
+
+    <div style="display:flex; justify-content:flex-end;">
+      <button onclick="closeArmsAlert()"
+              style="border:none; border-radius:9px;
+                     padding:9px 20px; cursor:pointer;
+                     background:linear-gradient(135deg,#2563eb,#4f46e5);
+                     color:white; font-weight:600;
+                     box-shadow:0 5px 14px rgba(79,70,229,0.25);">
+        OK
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+{% include "_roadmap_modal.html" %}
+{% include "_paper_evaluator_modal.html" %}
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+  // Enter key submits the transcript search
+  document.getElementById('transcript-search-id')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadTranscript();
+  });
+
+  // Roadmap for the student currently selected in the Report Generator
+  function openStudentRoadmap() {
+    const sid = document.getElementById('report-student-select')?.value;
+    if (!sid) { alert('Select a student first.'); return; }
+    openRoadmapModal(sid);
+  }
+</script>
+<script>
+  // Enter key submits the transcript search
+  document.getElementById('transcript-search-id')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadTranscript();
+  });
+</script>
+
+
+<!-- ARMS Custom Notification -->
+<div id="arms-alert-modal">
+    ...
+</div>
+
+<style>
+.email-check-animation {
+  animation: emailCheckPop 0.35s ease-out;
+}
+
+@keyframes emailCheckPop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+</style>
+
+<style>
+  /* ================= ARMS THEME-SAFE TEXT ================= */
+
+  /* Main secondary text */
+  #view-home .text-base-content\/60 {
+    color: hsl(var(--bc) / 0.72) !important;
+  }
+
+  /* More subtle helper text */
+  #view-home .text-base-content\/55 {
+    color: hsl(var(--bc) / 0.66) !important;
+  }
+
+  /* Very subtle metadata */
+  #view-home .text-base-content\/50 {
+    color: hsl(var(--bc) / 0.60) !important;
+  }
+
+  /* Very faint labels should still remain readable */
+  #view-home .text-base-content\/40 {
+    color: hsl(var(--bc) / 0.54) !important;
+  }
+
+  /* Sidebar text */
+  aside .nav-pill {
+    color: hsl(var(--bc) / 0.78);
+  }
+
+  aside .nav-pill:hover {
+    color: hsl(var(--bc));
+  }
+
+  /* Sidebar section labels */
+  aside .text-base-content\/45 {
+    color: hsl(var(--bc) / 0.62) !important;
+  }
+
+  /* System tip */
+  aside .text-blue-900\/75 {
+    color: hsl(var(--bc) / 0.72) !important;
+  }
+
+  /* Table metadata */
+  #view-home table td {
+    color: hsl(var(--bc) / 0.78);
+  }
+
+  /* Keep project names clearly visible */
+  #view-home table td button {
+    color: hsl(var(--p));
+  }
+
+  /* Table headings */
+  #view-home table th {
+    color: hsl(var(--bc) / 0.72);
+  }
+
+  /* Buttons should always have readable text */
+  #view-home button,
+  #view-home a {
+    text-shadow: none;
+  }
+</style>
+
+{% include "_roadmap_modal.html" %}
+
+
+
+
+{% endblock %}

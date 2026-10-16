@@ -1,0 +1,16 @@
+student_id,name,father_email,Mathematics,Science,English,Attendance
+S1001,Rahul Sharma,rahul.sharma.parent@example.com,42,48,45,68
+S1002,Amit Kumar,amit.kumar.parent@example.com,85,82,88,91
+S1003,Rohit Patil,,38,44,41,72
+S1004,Neha Singh,neha.singh.parent@example.com,76,81,79,88
+S1005,Priya Verma,priya.verma.parent@example.com,55,58,52,76
+S1006,Arjun Mehta,arjun.mehta.parent@example.com,92,89,94,95
+S1007,Sneha Joshi,sneha.joshi.parent@example.com,46,49,43,64
+S1008,Karan Gupta,karan.gupta.parent@example.com,68,72,65,82
+S1009,Pooja Deshmukh,pooja.deshmukh.parent@example.com,35,39,42,70
+S1010,Aditya Rao,aditya.rao.parent@example.com,78,74,81,86
+S1011,Kavya Nair,,52,47,55,79
+S1012,Manish Yadav,manish.yadav.parent@example.com,30,36,34,61
+S1013,Anjali Shah,anjali.shah.parent@example.com,88,91,84,93
+S1014,Vivek Kulkarni,,61,58,63,74
+S1015,Meera Iyer,meera.iyer.parent@example.com,40,45,38,67

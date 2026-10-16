@@ -1,0 +1,536 @@
+{% extends "base.html" %}
+
+{% block title %}Login - ARMS{% endblock %}
+
+{% block content %}
+
+<div class="min-h-[calc(100vh-68px)] bg-base-200 px-4 py-10 sm:px-6 lg:px-8">
+
+  <div class="mx-auto flex min-h-[calc(100vh-150px)] max-w-5xl items-center justify-center">
+
+    <div class="grid w-full overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-xl lg:grid-cols-[1.05fr_0.95fr]">
+
+
+      <!-- ================= LEFT INFORMATION PANEL ================= -->
+
+      <div class="hidden bg-gradient-to-br from-blue-600 to-indigo-700 p-8 text-white lg:flex lg:flex-col lg:justify-between xl:p-10">
+
+        <div>
+
+          <!-- Brand -->
+          <div class="flex items-center gap-3">
+
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="h-6 w-6">
+
+                <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+
+              </svg>
+
+            </div>
+
+
+            <div class="leading-tight">
+
+              <div class="text-lg font-extrabold tracking-tight">
+                ARMS
+              </div>
+
+              <div class="text-[11px] text-white/70">
+                Academic Record &amp; Management System
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- Introduction -->
+          <div class="mt-12">
+
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
+              Academic Management
+            </p>
+
+            <h1 class="mt-3 max-w-md text-3xl font-extrabold leading-tight xl:text-4xl">
+              Manage academic records with confidence.
+            </h1>
+
+            <p class="mt-4 max-w-md text-sm leading-6 text-white/75">
+              ARMS brings result management, academic analysis,
+              reporting and student performance insights into one
+              centralized platform.
+            </p>
+
+          </div>
+
+
+          <!-- Feature list -->
+          <div class="mt-10 space-y-4">
+
+            <div class="flex items-start gap-3">
+
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
+
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-4 w-4">
+
+                  <path d="M4 4h16v16H4z"/>
+                  <path d="M8 8h8M8 12h8M8 16h5"/>
+
+                </svg>
+
+              </span>
+
+              <div>
+                <p class="text-xs font-semibold">
+                  Academic Records
+                </p>
+
+                <p class="mt-0.5 text-[11px] text-white/60">
+                  Centralized student result management
+                </p>
+              </div>
+
+            </div>
+
+
+            <div class="flex items-start gap-3">
+
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
+
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-4 w-4">
+
+                  <path d="M4 19V5"/>
+                  <path d="M4 19h16"/>
+                  <path d="m7 15 3-3 3 2 5-6"/>
+
+                </svg>
+
+              </span>
+
+              <div>
+                <p class="text-xs font-semibold">
+                  Performance Analytics
+                </p>
+
+                <p class="mt-0.5 text-[11px] text-white/60">
+                  Grades, GPA, ranks and student insights
+                </p>
+              </div>
+
+            </div>
+
+
+            <div class="flex items-start gap-3">
+
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
+
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="h-4 w-4">
+
+                  <path d="M12 3a9 9 0 1 0 9 9"/>
+                  <path d="M12 7v5l3 2"/>
+
+                </svg>
+
+              </span>
+
+              <div>
+                <p class="text-xs font-semibold">
+                  Early Academic Support
+                </p>
+
+                <p class="mt-0.5 text-[11px] text-white/60">
+                  Identify students who may need attention
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="text-[10px] text-white/45">
+          Secure academic workspace
+        </div>
+
+      </div>
+
+
+
+      <!-- ================= LOGIN PANEL ================= -->
+
+      <div class="flex items-center justify-center p-6 sm:p-8 lg:p-10">
+
+        <div class="w-full max-w-md">
+
+
+          <!-- Mobile Brand -->
+          <div class="mb-7 text-center lg:hidden">
+
+            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20">
+
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="h-6 w-6">
+
+                <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+
+              </svg>
+
+            </div>
+
+            <h1 class="text-xl font-extrabold tracking-tight">
+              ARMS
+            </h1>
+
+            <p class="mt-1 text-xs text-base-content/55">
+              Academic Record &amp; Management System
+            </p>
+
+          </div>
+
+
+          <!-- Login Heading -->
+          <div class="mb-6">
+
+            <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+              Welcome back
+            </p>
+
+            <h2 class="mt-1 text-2xl font-bold tracking-tight">
+              Sign in to ARMS
+            </h2>
+
+            <p class="mt-1 text-xs text-base-content/55">
+              Select your account type to continue.
+            </p>
+
+          </div>
+
+
+          <!-- ================= ROLE TABS ================= -->
+
+          <div class="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-base-300 bg-base-200 p-1">
+
+            <button
+              id="tab-teacher"
+              type="button"
+              class="rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition"
+              onclick="showTab('teacher')">
+
+              Teacher
+
+            </button>
+
+
+            <button
+              id="tab-student"
+              type="button"
+              class="rounded-lg px-4 py-2.5 text-xs font-semibold text-base-content/60 transition hover:text-base-content"
+              onclick="showTab('student')">
+
+              Student
+
+            </button>
+
+          </div>
+
+
+
+          <!-- ================= TEACHER LOGIN ================= -->
+
+          <form
+            id="teacher-form"
+            method="POST"
+            action="{{ url_for('auth.login') }}"
+            class="space-y-4">
+
+            <input
+              type="hidden"
+              name="role"
+              value="teacher">
+
+
+            <div>
+
+              <label
+                for="teacher-id"
+                class="mb-1.5 block text-xs font-semibold text-base-content/70">
+                Teacher ID
+              </label>
+
+              <input
+                id="teacher-id"
+                type="text"
+                name="teacher_id"
+                placeholder="Enter teacher ID"
+                autocomplete="username"
+                required
+                class="input input-bordered w-full bg-base-100 text-sm">
+
+            </div>
+
+
+            <div>
+
+              <label
+                for="teacher-password"
+                class="mb-1.5 block text-xs font-semibold text-base-content/70">
+                Password
+              </label>
+
+              <input
+                id="teacher-password"
+                type="password"
+                name="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+                class="input input-bordered w-full bg-base-100 text-sm">
+
+            </div>
+
+
+            <button
+              type="submit"
+              class="w-full rounded-lg border-none bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg">
+
+              Sign in as Teacher
+
+            </button>
+
+
+            <!-- Demo -->
+            <div class="rounded-lg border border-base-300 bg-base-200/60 px-3 py-2.5">
+
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-base-content/45">
+                Demo Account
+              </p>
+
+              <p class="mt-1 font-mono text-xs font-semibold text-base-content/75">
+                T001 / teacher123
+              </p>
+
+            </div>
+
+
+            <!-- Signup -->
+            <p class="pt-1 text-center text-xs text-base-content/55">
+
+              New teacher?
+
+              <a
+                href="{{ url_for('auth.signup') }}"
+                class="font-semibold text-primary hover:underline">
+
+                Create an account
+
+              </a>
+
+            </p>
+
+          </form>
+
+
+
+          <!-- ================= STUDENT LOGIN ================= -->
+
+          <form
+            id="student-form"
+            method="POST"
+            action="{{ url_for('auth.login') }}"
+            class="hidden space-y-4">
+
+            <input
+              type="hidden"
+              name="role"
+              value="student">
+
+
+            <div>
+
+              <label
+                for="college-id"
+                class="mb-1.5 block text-xs font-semibold text-base-content/70">
+                Roll Number / College ID
+              </label>
+
+              <input
+                id="college-id"
+                type="text"
+                name="college_id"
+                placeholder="Enter college ID"
+                autocomplete="username"
+                required
+                class="input input-bordered w-full bg-base-100 text-sm">
+
+            </div>
+
+
+            <div>
+
+              <label
+                for="mother-name"
+                class="mb-1.5 block text-xs font-semibold text-base-content/70">
+                Mother's Name
+              </label>
+
+              <input
+                id="mother-name"
+                type="text"
+                name="mother_name"
+                placeholder="Enter mother's name"
+                autocomplete="off"
+                required
+                class="input input-bordered w-full bg-base-100 text-sm">
+
+            </div>
+
+
+            <button
+              type="submit"
+              class="w-full rounded-lg border-none bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg">
+
+              Sign in as Student
+
+            </button>
+
+
+            <!-- Demo -->
+            <div class="rounded-lg border border-base-300 bg-base-200/60 px-3 py-2.5">
+
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-base-content/45">
+                Demo Account
+              </p>
+
+              <p class="mt-1 font-mono text-xs font-semibold text-base-content/75">
+                S1001 / Sunita Rao
+              </p>
+
+            </div>
+
+          </form>
+
+
+          <!-- Security Note -->
+          <div class="mt-7 flex items-start gap-2 border-t border-base-200 pt-4">
+
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="mt-0.5 h-3.5 w-3.5 shrink-0 text-success">
+
+              <rect x="3" y="11" width="18" height="10" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+
+            </svg>
+
+            <p class="text-[10px] leading-relaxed text-base-content/45">
+              Access is protected by ARMS role-based authentication.
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+function showTab(role) {
+
+  var isTeacher = role === 'teacher';
+
+  var teacherForm = document.getElementById('teacher-form');
+  var studentForm = document.getElementById('student-form');
+
+  var teacherTab = document.getElementById('tab-teacher');
+  var studentTab = document.getElementById('tab-student');
+
+
+  teacherForm.classList.toggle(
+    'hidden',
+    !isTeacher
+  );
+
+  studentForm.classList.toggle(
+    'hidden',
+    isTeacher
+  );
+
+
+  /*
+   * Teacher tab
+   */
+  if (isTeacher) {
+
+    teacherTab.className =
+      'rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition';
+
+    studentTab.className =
+      'rounded-lg px-4 py-2.5 text-xs font-semibold text-base-content/60 transition hover:text-base-content';
+
+  }
+
+
+  /*
+   * Student tab
+   */
+  else {
+
+    studentTab.className =
+      'rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition';
+
+    teacherTab.className =
+      'rounded-lg px-4 py-2.5 text-xs font-semibold text-base-content/60 transition hover:text-base-content';
+
+  }
+
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,493 @@
+{# ============================================================
+   Teacher Portal - "Evaluated Papers" archive (Scan & Evaluate Paper).
+   Rendered inside <div class="view" id="view-evaluated"> in
+   teacher_dashboard.html (shown via showView('evaluated')).
+   Lists finalized, teacher-approved evaluations; View opens the saved
+   answer sheet, question paper, answer key, final marks and (teacher
+   side only) the AI draft.
+   Data: GET /api/evaluator/records, /records/<id>, /records/<id>/file/<kind>; DELETE /records/<id>
+   ============================================================ #}
+
+<div class="mb-4 flex items-center gap-2 text-sm">
+  <button class="link-hover link opacity-70" onclick="showView('home')">Dashboard</button>
+  <span class="opacity-40">/</span>
+  <span class="font-medium">Evaluated Papers</span>
+</div>
+
+<!-- ===================== LIST ===================== -->
+<div id="ep-list-pane">
+
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Evaluated Papers</h1>
+      <p class="mt-1 text-sm text-base-content/60">
+        Permanent record of every paper you have evaluated and confirmed.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <input
+        type="search"
+        id="ep-search"
+        placeholder="Search student, ID, subject…"
+        class="input input-bordered input-sm w-full sm:w-64"
+        oninput="_epRenderList()">
+
+      <button type="button" class="btn btn-outline btn-sm" onclick="loadEvaluatedPapers()">
+        Refresh
+      </button>
+
+      <button type="button"
+              class="btn btn-sm border-none bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/20 hover:from-blue-700 hover:to-indigo-700"
+              onclick="openEvaluatorModal()">
+        Scan &amp; Evaluate
+      </button>
+    </div>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[900px] text-sm">
+        <thead class="border-b border-base-200">
+          <tr class="text-left text-[11px] font-bold uppercase tracking-wide text-base-content/50">
+            <th class="px-4 py-3">Student</th>
+            <th class="px-4 py-3">Student ID</th>
+            <th class="px-4 py-3">Subject</th>
+            <th class="px-4 py-3">Exam</th>
+            <th class="px-4 py-3">Marks</th>
+            <th class="px-4 py-3">%</th>
+            <th class="px-4 py-3">Mode</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3">Date</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="ep-tbody" class="divide-y divide-base-200"></tbody>
+      </table>
+    </div>
+
+    <p id="ep-empty" class="hidden px-5 py-10 text-center text-sm text-base-content/55"></p>
+  </div>
+</div>
+
+
+<!-- ===================== DETAIL ===================== -->
+<div id="ep-detail-pane" class="hidden">
+
+  <button type="button" class="btn btn-ghost btn-sm mb-3" onclick="_epCloseDetail()">
+    ← Back to Evaluated Papers
+  </button>
+
+  <div id="ep-detail" class="grid gap-5 lg:grid-cols-2"></div>
+</div>
+
+
+<script>
+
+let _epRecords = [];
+let _epLoaded = false;
+
+
+function _epEl(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null && text !== '') node.textContent = text;
+  return node;
+}
+
+function _epFmt(n) {
+  return String(Math.round((Number(n) || 0) * 100) / 100);
+}
+
+function _epDate(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? String(iso || '')
+    : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function _epModeBadge(mode) {
+  return mode === 'AI Assisted' ? 'badge-soft-warning' : 'badge-ghost';
+}
+
+function _epStatusBadge(status) {
+  return status === 'Superseded' ? 'badge-ghost' : 'badge-soft-success';
+}
+
+
+async function loadEvaluatedPapers() {
+
+  const empty = document.getElementById('ep-empty');
+
+  try {
+    const res = await fetch('/api/evaluator/records');
+    if (!res.ok) throw new Error('load failed');
+    _epRecords = await res.json();
+    _epLoaded = true;
+    _epRenderList();
+  } catch (err) {
+    _epRecords = [];
+    document.getElementById('ep-tbody').textContent = '';
+    empty.textContent = 'Could not load evaluated papers. Please try again.';
+    empty.classList.remove('hidden');
+  }
+}
+
+
+function _epRenderList() {
+
+  const tbody = document.getElementById('ep-tbody');
+  const empty = document.getElementById('ep-empty');
+  const q = (document.getElementById('ep-search').value || '').trim().toLowerCase();
+
+  tbody.textContent = '';
+
+  const rows = _epRecords.filter(r =>
+    !q || [r.student_name, r.college_id, r.subject, r.exam].join(' ').toLowerCase().includes(q)
+  );
+
+  if (!rows.length) {
+    empty.textContent = _epRecords.length
+      ? 'No evaluated papers match your search.'
+      : 'No evaluated papers yet. Use Scan & Evaluate to evaluate and confirm a student\'s paper.';
+    empty.classList.remove('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+
+  rows.forEach(r => {
+
+    const tr = _epEl('tr', 'transition-colors hover:bg-base-200/40');
+
+    tr.appendChild(_epEl('td', 'px-4 py-3 font-medium', r.student_name));
+    tr.appendChild(_epEl('td', 'px-4 py-3 font-mono text-xs', r.college_id));
+    tr.appendChild(_epEl('td', 'px-4 py-3', r.subject));
+    tr.appendChild(_epEl('td', 'px-4 py-3', r.exam));
+    tr.appendChild(_epEl('td', 'px-4 py-3 font-semibold', _epFmt(r.final_marks) + '/' + _epFmt(r.maximum_marks)));
+    tr.appendChild(_epEl('td', 'px-4 py-3', r.percentage + '%  ·  ' + r.grade));
+
+    const modeTd = _epEl('td', 'px-4 py-3');
+    modeTd.appendChild(_epEl('span', 'badge badge-sm font-semibold ' + _epModeBadge(r.evaluation_mode), r.evaluation_mode));
+    tr.appendChild(modeTd);
+
+    const statusTd = _epEl('td', 'px-4 py-3');
+    statusTd.appendChild(_epEl('span', 'badge badge-sm font-semibold ' + _epStatusBadge(r.status), r.status));
+    tr.appendChild(statusTd);
+
+    tr.appendChild(_epEl('td', 'whitespace-nowrap px-4 py-3 text-xs text-base-content/60', _epDate(r.created_at)));
+
+    const actionTd = _epEl('td', 'px-4 py-3 text-right');
+    const actionGroup = _epEl('div', 'inline-flex items-center justify-end gap-2');
+
+    const viewBtn = _epEl('button', 'btn btn-outline btn-xs', 'View');
+    viewBtn.type = 'button';
+    viewBtn.onclick = () => openEvaluatedPaper(r.record_id);
+    actionGroup.appendChild(viewBtn);
+
+    // Only the teacher who created this evaluation can permanently delete it.
+    if (r.can_delete) {
+      const deleteBtn = _epEl('button', 'btn btn-outline btn-error btn-xs', 'Delete');
+      deleteBtn.type = 'button';
+      deleteBtn.title = 'Delete this evaluation from the teacher and student archives';
+      deleteBtn.onclick = () => _epDeleteRecord(r.record_id, r.student_name, r.subject, r.exam, deleteBtn);
+      actionGroup.appendChild(deleteBtn);
+    }
+
+    actionTd.appendChild(actionGroup);
+    tr.appendChild(actionTd);
+
+    tbody.appendChild(tr);
+  });
+}
+
+
+function _epCloseDetail() {
+  document.getElementById('ep-detail-pane').classList.add('hidden');
+  document.getElementById('ep-list-pane').classList.remove('hidden');
+  document.getElementById('ep-detail').textContent = '';
+}
+
+
+async function _epDeleteRecord(recordId, studentName, subject, exam, button) {
+  const label = [studentName, subject, exam].filter(Boolean).join(' · ');
+  const confirmed = window.confirm(
+    'Permanently delete this evaluated paper?\n\n' + label +
+    '\n\nIt will disappear from both the teacher and student Evaluated Papers lists. This cannot be undone.'
+  );
+  if (!confirmed) return;
+
+  const previousText = button ? button.textContent : 'Delete';
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Deleting…';
+  }
+
+  try {
+    const res = await fetch('/api/evaluator/records/' + encodeURIComponent(recordId), {
+      method: 'DELETE',
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not delete this evaluation.');
+
+    _epRecords = _epRecords.filter(r => r.record_id !== recordId);
+    _epRenderList();
+
+    const detailPane = document.getElementById('ep-detail-pane');
+    if (detailPane && !detailPane.classList.contains('hidden')) _epCloseDetail();
+
+    if (data.file_cleanup_warning) {
+      window.alert('The evaluation was removed from both lists, but its answer-sheet file could not be fully cleaned up.');
+    } else {
+      window.alert('Evaluation deleted from both the teacher and student archives.');
+    }
+  } catch (err) {
+    if (button) {
+      button.disabled = false;
+      button.textContent = previousText;
+    }
+    window.alert(err.message || 'Could not delete this evaluation. Please try again.');
+  }
+}
+
+
+async function openEvaluatedPaper(recordId) {
+
+  const detailHost = document.getElementById('ep-detail');
+
+  document.getElementById('ep-list-pane').classList.add('hidden');
+  document.getElementById('ep-detail-pane').classList.remove('hidden');
+
+  detailHost.textContent = '';
+  detailHost.appendChild(_epEl('p', 'text-sm text-base-content/60', 'Loading…'));
+
+  try {
+    const res = await fetch('/api/evaluator/records/' + encodeURIComponent(recordId));
+    if (!res.ok) throw new Error('not found');
+    _epRenderDetail(await res.json());
+  } catch (err) {
+    detailHost.textContent = '';
+    detailHost.appendChild(_epEl('p', 'text-sm text-error', 'Could not open this evaluation.'));
+  }
+}
+
+
+function _epCard(titleText) {
+  const card = _epEl('div', 'rounded-xl border border-base-300 bg-base-100 p-4');
+  if (titleText) {
+    card.appendChild(_epEl('p', 'mb-3 text-[11px] font-bold uppercase tracking-wider text-base-content/50', titleText));
+  }
+  return card;
+}
+
+
+function _epRenderDetail(d) {
+
+  const host = document.getElementById('ep-detail');
+  host.textContent = '';
+
+  const fileUrl = kind =>
+    '/api/evaluator/records/' + encodeURIComponent(d.record_id) + '/file/' + kind;
+
+
+  /* ---------- LEFT: saved documents ---------- */
+
+  const left = _epEl('div', 'flex flex-col gap-3');
+  const viewerCard = _epCard('Saved documents');
+
+  const tabs = _epEl('div', 'mb-3 flex flex-wrap gap-2');
+  const viewer = _epEl('div', 'flex min-h-[320px] items-center justify-center overflow-auto rounded-lg border border-base-300 bg-base-200/40 p-2');
+
+  const docs = [
+    ['answer_sheet', 'Student Answer Sheet', d.files.student_answer_sheet],
+    ['question_paper', 'Question Paper', d.files.question_paper],
+    ['answer_key', 'Answer Key', d.files.answer_key]
+  ];
+
+  function showDoc(kind, info, button) {
+
+    tabs.querySelectorAll('button').forEach(b => {
+      b.classList.remove('btn-primary');
+      b.classList.add('btn-outline');
+    });
+
+    button.classList.add('btn-primary');
+    button.classList.remove('btn-outline');
+
+    viewer.textContent = '';
+
+    if (!info) {
+      viewer.appendChild(_epEl('p', 'text-sm text-base-content/55', 'This document is not available.'));
+      return;
+    }
+
+    const url = fileUrl(kind);
+
+    if (info.type === 'pdf') {
+      const frame = document.createElement('iframe');
+      frame.src = url;
+      frame.title = info.filename || 'Document';
+      frame.className = 'h-[560px] w-full rounded';
+      viewer.appendChild(frame);
+    } else {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = info.filename || 'Document';
+      img.className = 'max-h-[640px] max-w-full rounded object-contain';
+      viewer.appendChild(img);
+    }
+  }
+
+  docs.forEach(([kind, label, info], i) => {
+    const btn = _epEl('button', 'btn btn-xs btn-outline', label);
+    btn.type = 'button';
+    btn.onclick = () => showDoc(kind, info, btn);
+    tabs.appendChild(btn);
+    if (i === 0) setTimeout(() => showDoc(kind, info, btn), 0);
+  });
+
+  viewerCard.appendChild(tabs);
+  viewerCard.appendChild(viewer);
+
+  const openRow = _epEl('div', 'mt-3 flex flex-wrap gap-3 text-xs');
+  docs.forEach(([kind, label, info]) => {
+    if (!info) return;
+    const a = _epEl('a', 'link link-primary', 'Open ' + label + ' in new tab');
+    a.href = fileUrl(kind);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    openRow.appendChild(a);
+  });
+  viewerCard.appendChild(openRow);
+
+  left.appendChild(viewerCard);
+  host.appendChild(left);
+
+
+  /* ---------- RIGHT: marks + feedback + AI draft ---------- */
+
+  const right = _epEl('div', 'flex flex-col gap-4');
+
+  const summary = _epCard();
+  summary.appendChild(_epEl('h2', 'text-lg font-bold', d.student_name + ' · ' + d.college_id));
+  summary.appendChild(_epEl('p', 'mt-0.5 text-sm text-base-content/60', d.subject + ' — ' + d.exam));
+
+  const stats = _epEl('div', 'mt-4 grid grid-cols-3 gap-3');
+  [
+    ['Final Marks', _epFmt(d.final_marks) + ' / ' + _epFmt(d.maximum_marks)],
+    ['Percentage', d.percentage + '%'],
+    ['Grade', d.grade]
+  ].forEach(([label, value]) => {
+    const box = _epEl('div', 'rounded-lg bg-base-200/60 px-3 py-2.5');
+    box.appendChild(_epEl('p', 'text-[10px] font-bold uppercase tracking-wider text-base-content/45', label));
+    box.appendChild(_epEl('p', 'mt-1 text-lg font-extrabold', value));
+    stats.appendChild(box);
+  });
+  summary.appendChild(stats);
+
+  const meta = _epEl('dl', 'mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs');
+  [
+    ['Evaluation mode', d.evaluation_mode],
+    ['Status', d.status],
+    ['Evaluated on', _epDate(d.created_at)],
+    ['Evaluated by', d.teacher_name || d.teacher_id || '—']
+  ].forEach(([k, v]) => {
+    meta.appendChild(_epEl('dt', 'text-base-content/50', k));
+    meta.appendChild(_epEl('dd', 'font-medium', v));
+  });
+  summary.appendChild(meta);
+
+  right.appendChild(summary);
+
+
+  /* Question-wise final teacher marks (+ AI suggestion when there is a draft) */
+  const marksCard = _epCard('Question-wise final teacher marks');
+  const aiByNumber = {};
+  ((d.ai_evaluation && d.ai_evaluation.questions) || []).forEach(q => {
+    aiByNumber[q.question_number] = q;
+  });
+  const hasAi = !!d.ai_evaluation;
+
+  const table = _epEl('table', 'w-full text-sm');
+  const headRow = _epEl('tr', 'text-left text-[11px] font-bold uppercase tracking-wide text-base-content/50');
+  headRow.appendChild(_epEl('th', 'py-2 pr-3', 'Question'));
+  headRow.appendChild(_epEl('th', 'py-2 pr-3', 'Final (teacher)'));
+  if (hasAi) headRow.appendChild(_epEl('th', 'py-2', 'AI draft'));
+  const thead = _epEl('thead', 'border-b border-base-200');
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = _epEl('tbody', 'divide-y divide-base-200');
+  ((d.teacher_evaluation && d.teacher_evaluation.questions) || []).forEach(q => {
+    const tr = _epEl('tr');
+    tr.appendChild(_epEl('td', 'py-2 pr-3 font-medium', 'Q' + q.question_number));
+    tr.appendChild(_epEl('td', 'py-2 pr-3 font-semibold', _epFmt(q.marks_awarded) + ' / ' + _epFmt(q.max_marks)));
+    if (hasAi) {
+      const ai = aiByNumber[q.question_number];
+      tr.appendChild(_epEl('td', 'py-2 text-base-content/60', ai ? _epFmt(ai.marks_awarded) + ' / ' + _epFmt(ai.max_marks) : '—'));
+    }
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  marksCard.appendChild(table);
+  right.appendChild(marksCard);
+
+
+  const fbCard = _epCard('Teacher feedback (shown to the student)');
+  fbCard.appendChild(_epEl(
+    'p',
+    'whitespace-pre-wrap text-sm leading-relaxed ' + (d.teacher_feedback ? '' : 'text-base-content/50'),
+    d.teacher_feedback || 'No feedback was written.'
+  ));
+  right.appendChild(fbCard);
+
+
+  /* AI draft - teacher-side information only */
+  if (hasAi) {
+
+    const ai = d.ai_evaluation;
+    const aiCard = _epCard();
+
+    const aiHead = _epEl('div', 'mb-3 flex flex-wrap items-center justify-between gap-2');
+    aiHead.appendChild(_epEl('p', 'text-[11px] font-bold uppercase tracking-wider text-base-content/50', 'AI draft (teacher only)'));
+    aiHead.appendChild(_epEl('span', 'badge badge-ghost badge-sm font-semibold', 'Not visible to the student'));
+    aiCard.appendChild(aiHead);
+
+    aiCard.appendChild(_epEl(
+      'p',
+      'text-sm',
+      'AI score ' + _epFmt(ai.total_score) + ' / ' + _epFmt(ai.max_marks) +
+      ' (' + ai.percentage + '%) · reading confidence ' + ai.reading_confidence
+    ));
+
+    if (ai.overall_feedback) {
+      aiCard.appendChild(_epEl('p', 'mt-2 whitespace-pre-wrap text-xs leading-relaxed text-base-content/70', ai.overall_feedback));
+    }
+
+    (ai.questions || []).forEach(q => {
+      const details = _epEl('details', 'mt-2 rounded-lg border border-base-300 px-3 py-2');
+      details.appendChild(_epEl('summary', 'cursor-pointer text-xs font-semibold',
+        'Question ' + q.question_number + ' — AI ' + _epFmt(q.marks_awarded) + ' / ' + _epFmt(q.max_marks)));
+
+      [
+        ['Transcribed answer', q.transcribed_answer],
+        ['AI reasoning', q.evaluation_reasoning],
+        ['Strengths', q.strengths],
+        ['Missing concepts', q.missing_concepts || 'None noted']
+      ].forEach(([label, text]) => {
+        details.appendChild(_epEl('p', 'mt-2 text-[10px] font-bold uppercase tracking-wider text-base-content/45', label));
+        details.appendChild(_epEl('p', 'whitespace-pre-wrap text-xs leading-relaxed text-base-content/75', text || '—'));
+      });
+
+      aiCard.appendChild(details);
+    });
+
+    right.appendChild(aiCard);
+  }
+
+  host.appendChild(right);
+}
+
+</script>
